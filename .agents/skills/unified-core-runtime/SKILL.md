@@ -35,9 +35,9 @@ description: Assemble source-built modules into one Cyber runtime with shared to
    `pkgs/core/runtime` rules, hardware compatibility exports, module targets
    and relevant configuration.
 2. Declare module contributions with core's `runtime_module`/`RuntimeModuleInfo`:
-   components, explicit component/runtime resource paths, dependency metadata,
-   business configuration, DAG/launch and resources. Infra repositories export
-   their `products/*:module` targets.
+   `name` (used directly as the module namespace), components, executables,
+   `confs`/`dags`/`launches`, explicit `files` mappings, and `resources`. Infra
+   repositories export their `products/*:<module_name>` targets.
 3. Compose those contributions in a final Bzlmod integration root, such as
    `tools/system`, adding core tools/config exactly once. Reject module-owned
    middleware/tool destinations and conflicts. The common runtime namespace is

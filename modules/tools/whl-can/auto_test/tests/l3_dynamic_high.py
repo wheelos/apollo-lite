@@ -1,7 +1,7 @@
 import time
 from util import success, fail, create_base_command
 from core.reporter import DataRecorder
-from modules.common_msgs.chassis_msgs import chassis_pb2
+from wheelos_msgs.chassis_msgs import chassis_pb2
 
 
 def run_staged_accel(runner, target_kph, acc_limit_mps2):

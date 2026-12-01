@@ -100,6 +100,7 @@ _inject_apollo_external_core_outputs() {
   local proj_repo_name
   local output_root
   local core_execroot
+  local py_dir
   local py_internal_dir
   local proj_data_dir
   local proj_data_found=0
@@ -142,19 +143,25 @@ _inject_apollo_external_core_outputs() {
           _pathprepend "${core_execroot}/${tool_dir}" PATH
         fi
       done
+      py_dir="${core_execroot}/cyber/python"
+      if [[ -d "${py_dir}/pycyber" ]]; then
+        _pathprepend "${py_dir}" PYTHONPATH
+      fi
       py_internal_dir="${core_execroot}/cyber/python/internal"
       if [[ -d "${py_internal_dir}" ]]; then
         _pathprepend "${py_internal_dir}" PYTHONPATH
         _pathprepend "${py_internal_dir}" LD_LIBRARY_PATH
       fi
-      if [[ -z "${CYBER_PATH:-}" ]]; then
+      if [[ -z "${WHEELOS_RUNTIME_ROOT:-}" ]]; then
         if [[ -f "${core_execroot}/cyber/conf/cyber.pb.conf" ]]; then
-          export CYBER_PATH="${core_execroot}/cyber"
+          export WHEELOS_RUNTIME_ROOT="${core_execroot}/cyber"
+          export CYBER_PATH="${CYBER_PATH:-${WHEELOS_RUNTIME_ROOT}}"
         else
           cyber_conf="$(find "${core_execroot}/cyber/tools" -maxdepth 6 \
             -path "*/cyber/conf/cyber.pb.conf" -print -quit 2>/dev/null || true)"
           if [[ -n "${cyber_conf}" ]]; then
-            export CYBER_PATH="${cyber_conf%/conf/cyber.pb.conf}"
+            export WHEELOS_RUNTIME_ROOT="${cyber_conf%/conf/cyber.pb.conf}"
+            export CYBER_PATH="${CYBER_PATH:-${WHEELOS_RUNTIME_ROOT}}"
           fi
         fi
       fi
@@ -209,9 +216,13 @@ for core_root in \
   "${APOLLO_CORE_ROOT:-}" \
   "${WHEELOS_CORE_ROOT:-}"; do
   if _source_core_runtime "${core_root}"; then
+    if [[ -d "${core_root}/cyber/python/pycyber" ]]; then
+      _pathprepend "${core_root}/cyber/python" PYTHONPATH
+    fi
     _inject_apollo_external_core_outputs
-    if [[ -z "${CYBER_PATH:-}" && -d "${core_root}/cyber" ]]; then
-      export CYBER_PATH="${core_root}/cyber"
+    if [[ -z "${WHEELOS_RUNTIME_ROOT:-}" && -d "${core_root}/cyber" ]]; then
+      export WHEELOS_RUNTIME_ROOT="${core_root}/cyber"
+      export CYBER_PATH="${CYBER_PATH:-${WHEELOS_RUNTIME_ROOT}}"
     fi
     APOLLO_RUNTIME_ENV_LOADED=1
     return 0

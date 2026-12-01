@@ -226,7 +226,13 @@ function format_bazel_targets() {
   echo "${targets}"
 }
 
+function _bazel_cmd() {
+  command -v bazelisk || command -v bazel
+}
+
 function run_bazel_test() {
+  local bazel_cmd
+  bazel_cmd="$(_bazel_cmd)"
 
   local test_targets
   test_targets="$(determine_test_targets ${SHORTHAND_TARGETS})"
@@ -248,7 +254,7 @@ function run_bazel_test() {
   local -a job_args=("--jobs=$(nproc)" "--local_resources=memory=HOST_RAM*0.7")
   local -a target_args=()
   read -r -a target_args <<< "${formatted_targets}"
-  bazel test "${job_args[@]}" "${CMDLINE_OPTIONS[@]}" -- "${target_args[@]}"
+  "${bazel_cmd}" test "${job_args[@]}" "${CMDLINE_OPTIONS[@]}" -- "${target_args[@]}"
 }
 
 function main() {

@@ -1,6 +1,6 @@
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag")
 load("@core//runtime:product.bzl", "runtime_product")
-load("@core//runtime:runtime.bzl", "required_runtime_input", "runtime_module")
+load("@core//runtime:runtime.bzl", "required_runtime_input")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -82,66 +82,25 @@ config_setting(
     flag_values = {":roadlog": "true"},
 )
 
-runtime_module(
-    name = "vehicle_module",
-    components = ["@hardware.vehicle//:component"],
-    files = {
-        ":vehicle_config": "conf/vehicle/canbus_conf.pb.txt",
-        ":vehicle_parameters": "conf/vehicle/vehicle_param.pb.txt",
-        ":vehicle_flags": "conf/vehicle/vehicle.conf",
-        "//products/low_speed/launch:vehicle.dag": "dag/vehicle/vehicle.dag",
-        "//products/low_speed/launch:vehicle.launch": "launch/vehicle/vehicle.launch",
-    },
-    module_name = "vehicle",
-)
-
-runtime_module(
-    name = "sensors_module",
-    components = select({
-        ":camera": ["@hardware.camera//:component"],
-        ":lidar": ["@hardware.lidar//:hesai"],
-        ":combined": [
-            "@hardware.camera//:component",
-            "@hardware.lidar//:hesai",
-        ],
-        "//conditions:default": [],
-    }),
+runtime_product(
+    name = "runtime",
+    cyber_conf = ":cyber_configuration",
     files = select({
-        ":camera": {
-            ":camera_config": "conf/sensors/camera.pb.txt",
-            "//products/low_speed/launch:camera.dag": "dag/sensors/camera.dag",
-            "//products/low_speed/launch:camera.launch": "launch/sensors/camera.launch",
-        },
-        ":lidar": {
-            ":lidar_config": "conf/sensors/lidar.pb.txt",
-            "//products/low_speed/launch:lidar.dag": "dag/sensors/lidar.dag",
-            "//products/low_speed/launch:lidar.launch": "launch/sensors/lidar.launch",
-        },
         ":combined": {
-            ":camera_config": "conf/sensors/camera.pb.txt",
-            ":lidar_config": "conf/sensors/lidar.pb.txt",
-            "//products/low_speed/launch:camera.dag": "dag/sensors/camera.dag",
-            "//products/low_speed/launch:lidar.dag": "dag/sensors/lidar.dag",
             "//products/low_speed/launch:combined.launch": "launch/low_speed/combined.launch",
         },
         "//conditions:default": {},
     }),
-    module_name = "sensors",
-)
-
-runtime_product(
-    name = "runtime",
-    cyber_conf = ":cyber_configuration",
     modules = select({
-        ":with_vehicle": [":vehicle_module"],
+        ":with_vehicle": ["//tools/system/modules:vehicle"],
         "//conditions:default": [],
     }) + select({
-        ":camera": [":sensors_module"],
-        ":lidar": [":sensors_module"],
-        ":combined": [":sensors_module"],
+        ":camera": ["//tools/system/modules:sensors"],
+        ":lidar": ["//tools/system/modules:sensors"],
+        ":combined": ["//tools/system/modules:sensors"],
         "//conditions:default": [],
     }) + select({
-        ":with_roadlog": ["@wheelos_tool_kit//roadlog:module"],
+        ":with_roadlog": ["@wheelos_tool_kit//modules/tools/roadlog"],
         "//conditions:default": [],
     }),
     package_file_name = "install.tar.gz",

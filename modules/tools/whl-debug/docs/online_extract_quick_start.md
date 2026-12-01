@@ -7,7 +7,7 @@
 ## Prerequisites
 
 - Apollo Cyber RT environment running
-- Python 3 with cyber_py3 module available
+- Python 3 with pycyber module available
 - Required channels publishing data
 
 ## Installation

@@ -97,8 +97,8 @@ are in addition to normal hardware backend/vehicle selections:
 
 Asset labels above are examples, not shipped hardware configuration. Missing
 required inputs fail at analysis. New business/resource files must be mapped
-under their `conf/<module_name>/`, `dag/<module_name>/`,
-`launch/<module_name>/`, `models/<module_name>/` or `share/<module_name>/`
+under their `conf/<module>/`, `dag/<module>/`,
+`launch/<module>/`, `assets/models/<module>/` or `share/<module>/`
 namespace; modules cannot
 replace core configuration or tools. Conflicting file/library contents fail instead of overwriting each
 other. Core's `conf/runtime.json` records selected modules and required
@@ -159,7 +159,7 @@ all selected modules. `record` observes; `play` publishes and requires an
 isolated approved domain/topic set, especially when vehicle control exists.
 Model artifacts are never downloaded or included implicitly. Explicitly
 declared model files are packaged; large or hardware-specific weights should
-instead be provisioned under `models/<module_name>/` from a versioned artifact
+instead be provisioned under `assets/models/<module>/` from a versioned artifact
 source, with a separate checksum and runtime-compatibility manifest. Config
 paths should be relative to the runtime root so the same runtime can be
 relocated.

@@ -1,6 +1,6 @@
 # util.py
-from modules.common_msgs.control_msgs import control_cmd_pb2
-from modules.common_msgs.chassis_msgs import chassis_pb2
+from wheelos_msgs.control_msgs import control_cmd_pb2
+from wheelos_msgs.chassis_msgs import chassis_pb2
 from typing import Dict, Any
 
 

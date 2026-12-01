@@ -20,25 +20,25 @@ COMMON_PRODUCT_FILES = {
 }
 
 HARDWARE_MODULES = [
-    "//tools/hardware:hardware_module",
+    "//tools/hardware/runtime:hardware",
 ]
 
 ALGORITHM_MODULES_RTK = [
-    "@wheelos_control//modules/control:module",
-    "@wheelos_localization//modules/rtk_localization:module",
-    "@wheelos_planning//modules/open_space_planning:module",
-    "@wheelos_transform//modules/transform:module",
+    "@wheelos_control//modules/control",
+    "@wheelos_localization//modules/rtk_localization",
+    "@wheelos_planning//modules/open_space_planning",
+    "@wheelos_transform//modules/transform",
 ]
 
 ALGORITHM_MODULES_NDT = [
-    "@wheelos_control//modules/control:module",
-    "@wheelos_localization//modules/ndt_localization:module",
-    "@wheelos_planning//modules/planning:module",
-    "@wheelos_transform//modules/transform:module",
+    "@wheelos_control//modules/control",
+    "@wheelos_localization//modules/ndt_localization",
+    "@wheelos_planning//modules/planning",
+    "@wheelos_transform//modules/transform",
 ]
 
 OPTIONAL_TOOL_MODULES = select({
-    ":with_roadlog": ["@wheelos_tool_kit//roadlog:module"],
+    ":with_roadlog": ["@wheelos_tool_kit//modules/tools/roadlog"],
     "//conditions:default": [],
 })
 

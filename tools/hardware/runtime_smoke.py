@@ -28,7 +28,16 @@ def verify(runtime, component_files=None):
     environment.pop("RUNFILES_DIR", None)
     environment["GLOG_logtostderr"] = "1"
     with tempfile.TemporaryDirectory(prefix="hardware-loader-") as directory:
-        dag = runtime / "dag" / "load-only.dag"
+        dag = Path(directory) / "load-only.dag"
+        dag.write_text(
+            "".join(
+                "module_config {\n"
+                f"  module_library: {json.dumps(plugin.relative_to(runtime).as_posix())}\n"
+                "}\n"
+                for plugin in plugins
+            ),
+            encoding="utf-8",
+        )
         with (Path(directory) / "mainboard.log").open("w+") as log:
             process = subprocess.Popen(
                 [str(runtime / "bin/run"), "--dag", str(dag)],

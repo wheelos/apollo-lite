@@ -36,14 +36,57 @@ def lidar_targets(runtime = False):
         )
     return result
 
-def lidar_runtime_resources():
+def lidar_runtime_resources(prefix = ":"):
     result = []
     for brand in LIDARS:
         result += enabled(
             "with_lidar_" + brand,
-            [":lidar_" + brand + "_runtime_resources"],
+            [prefix + "lidar_" + brand + "_runtime_resources"],
         )
     return result
+
+def selected_hardware_components():
+    camera_components = select({
+        "@hardware.build//tools/hardware:camera_camera": ["@hardware.camera//:component"],
+        "@hardware.build//tools/hardware:camera_camera_gst": ["@hardware.camera_gst//:component"],
+        "//conditions:default": [],
+    })
+    gnss_components = select({
+        "@hardware.build//tools/hardware:gnss_none": [],
+        "//conditions:default": ["@hardware.gnss//:libgnss_component.so"],
+    })
+    vehicle_components = select(dict(
+        [(
+            "@hardware.vehicle//brands:with_" + brand,
+            ["@hardware.vehicle//:component"],
+        ) for brand in VEHICLES] + [
+            ("//conditions:default", []),
+        ],
+    ))
+    return camera_components + gnss_components + vehicle_components + lidar_targets()
+
+def selected_hardware_executables():
+    return select({
+        "@hardware.build//tools/hardware:canbus_none": [],
+        "//conditions:default": ["@hardware.canbus//:tool"],
+    })
+
+def selected_hardware_resources(prefix = ":"):
+    return lidar_runtime_resources(prefix) + select({
+        "@hardware.build//tools/hardware:camera_camera": [prefix + "camera_runtime_resources"],
+        "@hardware.build//tools/hardware:camera_camera_gst": [prefix + "camera_gst_runtime_resources"],
+        "//conditions:default": [],
+    }) + select({
+        "@hardware.build//tools/hardware:gnss_none": [],
+        "//conditions:default": [prefix + "gnss_runtime_resources"],
+    }) + select(dict(
+        [(
+            "@hardware.vehicle//brands:with_" + brand,
+            [prefix + "vehicle_runtime_resources"],
+        ) for brand in VEHICLES] + [
+            ("//conditions:default", []),
+        ],
+    ))
 
 def _manifest_impl(ctx):
     choices = {

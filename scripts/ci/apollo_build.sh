@@ -109,7 +109,7 @@ function determine_build_targets_and_defines() {
 
   if [[ "$#" -eq 0 ]]; then
     targets_all="//modules/... union $(cyber_runtime_targets)"
-    targets_all+=" @wheelos_tool_kit//roadlog/... @wheelos_tool_kit//modules/tools/visualizer/..."
+    targets_all+=" @wheelos_tool_kit//modules/tools/roadlog/... @wheelos_tool_kit//modules/tools/visualizer/..."
     targets_all+="$(capability_targets)"
     targets_all+=" union //tools/control/tests:motion_chain_contract_test"
   else
@@ -319,7 +319,13 @@ function _read_cgroup_cpu_limit() {
   nproc
 }
 
+function _bazel_cmd() {
+  command -v bazelisk || command -v bazel
+}
+
 function run_bazel_build() {
+  local bazel_cmd
+  bazel_cmd="$(_bazel_cmd)"
   local build_targets
   build_targets="$(determine_build_targets_and_defines ${SHORTHAND_TARGETS})"
 
@@ -338,7 +344,7 @@ function run_bazel_build() {
     if [[ " ${target_args[*]} " == *" //tools/hardware:hardware "* ]]; then
       query+=" union //tools/hardware:manifest"
     fi
-    bazel cquery "${CMDLINE_OPTIONS[@]}" --output=starlark \
+    "${bazel_cmd}" cquery "${CMDLINE_OPTIONS[@]}" --output=starlark \
       "--starlark:file=${TOP_DIR}/tools/products/describe.bzl" "${query}"
     return
   fi
@@ -415,7 +421,7 @@ function run_bazel_build() {
     "--disk_cache=${disk_cache}"
   )
 
-  bazel build "${build_args[@]}" "${CMDLINE_OPTIONS[@]}" "${bazel_cache_args[@]}" -- "${target_args[@]}"
+  "${bazel_cmd}" build "${build_args[@]}" "${CMDLINE_OPTIONS[@]}" "${bazel_cache_args[@]}" -- "${target_args[@]}"
 }
 
 function main() {

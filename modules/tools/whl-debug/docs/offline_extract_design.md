@@ -79,7 +79,7 @@
 **Responsibility**: Read messages from Apollo Cyber RT record files.
 
 **Key Attributes**:
-- Uses `cyber.python.cyber_py3.record.RecordReader`
+- Uses `pycyber.record.RecordReader`
 - Iterates through messages using `read_messages()`
 
 **Message Format**:

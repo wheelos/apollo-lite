@@ -23,7 +23,7 @@ from typing import Optional
 
 from google.protobuf.message import Message
 
-from cyber.python.cyber_py3 import cyber
+from pycyber import cyber
 
 from wheelos_msgs.localization_msgs.localization_pb2 import LocalizationEstimate
 from wheelos_msgs.routing_msgs.routing_pb2 import RoutingRequest

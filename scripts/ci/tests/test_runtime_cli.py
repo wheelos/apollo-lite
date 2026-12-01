@@ -110,23 +110,23 @@ class RuntimeCliTest(unittest.TestCase):
                 [
                     str(root / "bin/mainboard"),
                     "-d",
-                    str(root / "test.dag"),
+                    "test.dag",
                     "-p",
                     "test",
                 ],
             )
             self.assertEqual(
                 entry.command(root, ["--launch", "test.launch"])[1:],
-                [str(root / "bin/cyber_launch.py"), "start", str(root / "test.launch")],
+                [str(root / "bin/cyber_launch.py"), "start", "test.launch"],
             )
             # Core owns default/overlay resolution, including override-only keys.
             self.assertEqual(
                 entry.command(root, ["--dag", "override-only.dag"])[-2:],
-                ["-d", str(root / "override-only.dag")],
+                ["-d", "override-only.dag"],
             )
             self.assertEqual(
                 entry.command(root, ["--launch", "override-only.launch"])[-1],
-                str(root / "override-only.launch"),
+                "override-only.launch",
             )
             with self.assertRaises(SystemExit):
                 entry.command(root, ["--dag", "test.dag", "--launch", "test.launch"])
@@ -136,9 +136,7 @@ class RuntimeCliTest(unittest.TestCase):
             (root / "conf/runtime.json").write_text(
                 json.dumps({"default_dag": "test.dag"})
             )
-            self.assertEqual(
-                entry.command(root, [])[-2:], ["-d", str(root / "test.dag")]
-            )
+            self.assertEqual(entry.command(root, [])[-2:], ["-d", "test.dag"])
             (root / "conf/runtime.json").write_text(json.dumps({"default_dag": ""}))
             with self.assertRaises(SystemExit):
                 entry.command(root, [])

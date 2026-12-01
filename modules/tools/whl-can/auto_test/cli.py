@@ -18,7 +18,7 @@ import curses
 import sys
 
 try:
-    from cyber.python.cyber_py3 import cyber
+    from pycyber import cyber
 except ImportError:
     print("FATAL: Apollo Cyber RT python modules not found.")
     print("Please ensure you are in the Apollo docker environment.")

@@ -1,4 +1,4 @@
-load("@core//runtime:runtime.bzl", "runtime_layout", "runtime_package")
+load("@core//runtime:runtime.bzl", "runtime_layout", "runtime_package_files")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
@@ -40,8 +40,8 @@ runtime_layout(
         "@vehicle_infra//tests/fixtures:vehicle-parameters-fake.pb.txt": "conf/vehicle/vehicle_param.pb.txt",
     },
     modules = [
-        "@vehicle_infra//products/vehicle:module",
-        "@sensor_infra//tests/sensors:module",
+        "@vehicle_infra//products/vehicle:vehicle",
+        "@sensor_infra//tests/sensors:sensors",
     ],
     required_configs = [
         "conf/vehicle/canbus_conf.pb.txt",
@@ -49,7 +49,7 @@ runtime_layout(
     ],
 )
 
-runtime_package(
+runtime_package_files(
     name = "package_files",
     testonly = True,
     runtime = ":runtime",

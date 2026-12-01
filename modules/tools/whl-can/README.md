@@ -8,7 +8,7 @@ Apollo Cyber RT framework.
 ## Prerequisites
 
 - Linux system with Python 3
-- Apollo Cyber RT environment properly installed and sourced (ensure `cyber_py3`
+- Apollo Cyber RT environment properly installed and sourced (ensure `pycyber`
   is available)
 - Compiled Apollo control protobuf messages (`control_cmd_pb2`)
 

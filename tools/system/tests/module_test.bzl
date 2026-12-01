@@ -47,32 +47,29 @@ contribution_test = analysistest.make(_contribution_impl)
 
 def module_tests():
     runtime_module(
-        name = "example_module",
+        name = "example",
         testonly = True,
-        module_name = "example",
         files = {"example.conf": "conf/example/example.conf"},
     )
-    module_test(name = "module_test", target_under_test = ":example_module")
+    module_test(name = "module_test", target_under_test = ":example")
     runtime_resources(
         name = "example_model_resources",
         files = ["models/model_fixture.ts"],
-        module_name = "example",
-        namespace = "example",
+        module_name = "model_example",
+        namespace = "model_example",
     )
     runtime_module(
-        name = "model_example_module",
+        name = "model_example",
         testonly = True,
-        module_name = "example",
         resources = [":example_model_resources"],
     )
-    contribution_test(name = "model_module_test", target_under_test = ":model_example_module")
+    contribution_test(name = "model_module_test", target_under_test = ":model_example")
     runtime_module(
-        name = "invalid_module",
+        name = "invalid",
         testonly = True,
-        module_name = "example",
         files = {"example.conf": "conf/cyber.pb.conf"},
         tags = ["manual"],
     )
-    ownership_test(name = "ownership_test", target_under_test = ":invalid_module")
-    contribution_test(name = "vehicle_contribution_test", target_under_test = "@vehicle_infra//products/vehicle:module")
-    contribution_test(name = "sensor_contribution_test", target_under_test = "@sensor_infra//tests/sensors:module")
+    ownership_test(name = "ownership_test", target_under_test = ":invalid")
+    contribution_test(name = "vehicle_contribution_test", target_under_test = "@vehicle_infra//products/vehicle:vehicle")
+    contribution_test(name = "sensor_contribution_test", target_under_test = "@sensor_infra//tests/sensors:sensors")

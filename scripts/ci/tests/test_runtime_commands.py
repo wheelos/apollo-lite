@@ -251,11 +251,7 @@ class RuntimeCommandsTest(unittest.TestCase):
                         json.loads(result.stdout),
                         [
                             arguments,
-                            (
-                                str(runtime)
-                                if name in ("mainboard", "cyber_launch")
-                                else str(Path.cwd())
-                            ),
+                            str(Path.cwd()),
                             str(runtime),
                             str(runtime / "lib") + ":/explicit/sdk",
                             "1",

@@ -1,6 +1,6 @@
 load("@core//runtime:product.bzl", "runtime_product")
-load("@core//runtime:runtime.bzl", "runtime_module", "runtime_resources")
-load(":defs.bzl", "LIDARS", "VEHICLES", "hardware_manifest", "lidar_runtime_resources", "lidar_targets")
+load("@core//runtime:runtime.bzl", "runtime_resources")
+load(":defs.bzl", "LIDARS", "VEHICLES", "hardware_manifest", "selected_hardware_components", "selected_hardware_executables", "selected_hardware_resources")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -17,34 +17,9 @@ platform(
     ],
 )
 
-CAMERA_COMPONENTS = select({
-    "@hardware.build//tools/hardware:camera_camera": ["@hardware.camera//:component"],
-    "@hardware.build//tools/hardware:camera_camera_gst": ["@hardware.camera_gst//:component"],
-    "//conditions:default": [],
-})
+COMPONENTS = selected_hardware_components()
 
-CAN_EXECUTABLES = select({
-    "@hardware.build//tools/hardware:canbus_none": [],
-    "//conditions:default": ["@hardware.canbus//:tool"],
-})
-
-GNSS_COMPONENTS = select({
-    "@hardware.build//tools/hardware:gnss_none": [],
-    "//conditions:default": ["@hardware.gnss//:libgnss_component.so"],
-})
-
-VEHICLE_COMPONENTS = select(dict(
-    [(
-        "@hardware.vehicle//brands:with_" + brand,
-        ["@hardware.vehicle//:component"],
-    ) for brand in VEHICLES] + [
-        ("//conditions:default", []),
-    ],
-))
-
-COMPONENTS = CAMERA_COMPONENTS + GNSS_COMPONENTS + VEHICLE_COMPONENTS
-
-LIDAR_COMPONENTS = lidar_targets()
+CAN_EXECUTABLES = selected_hardware_executables()
 
 [
     runtime_resources(
@@ -84,25 +59,11 @@ runtime_resources(
     namespace = "hardware/vehicle",
 )
 
-RUNTIME_RESOURCES = lidar_runtime_resources() + select({
-    "@hardware.build//tools/hardware:camera_camera": [":camera_runtime_resources"],
-    "@hardware.build//tools/hardware:camera_camera_gst": [":camera_gst_runtime_resources"],
-    "//conditions:default": [],
-}) + select({
-    "@hardware.build//tools/hardware:gnss_none": [],
-    "//conditions:default": [":gnss_runtime_resources"],
-}) + select(dict(
-    [(
-        "@hardware.vehicle//brands:with_" + brand,
-        [":vehicle_runtime_resources"],
-    ) for brand in VEHICLES] + [
-        ("//conditions:default", []),
-    ],
-))
+RUNTIME_RESOURCES = selected_hardware_resources()
 
 hardware_manifest(
     name = "manifest",
-    components = COMPONENTS + CAN_EXECUTABLES + LIDAR_COMPONENTS,
+    components = COMPONENTS + CAN_EXECUTABLES,
     profile = "@hardware.build//tools/hardware:profile",
     runtime_data = RUNTIME_RESOURCES,
     settings = dict(
@@ -152,26 +113,13 @@ test_suite(
     tests = ["@core//runtime:materialize_runtime_test"],
 )
 
-runtime_module(
-    name = "hardware_module",
-    components = COMPONENTS + LIDAR_COMPONENTS,
-    executables = CAN_EXECUTABLES,
-    files = {
-        ":gnss_config": "conf/hardware/gnss/",
-        ":manifest": "share/hardware/",
-        ":vehicle_config": "conf/hardware/vehicle/",
-    },
-    module_name = "hardware",
-    resources = RUNTIME_RESOURCES,
-)
-
 runtime_product(
     name = "runtime",
     files = {
         "//products/low_speed/conf:global_flagfile": "conf/global_config/",
         "//products/low_speed/conf:vehicle_config_data": "conf/vehicles/default/",
     },
-    modules = [":hardware_module"],
+    modules = ["//tools/hardware/runtime:hardware"],
     package_file_name = "install.tar.gz",
 )
 
@@ -204,6 +152,6 @@ filegroup(
     srcs = glob(
         ["**/*"],
         allow_empty = True,
-    ),
+    ) + ["//tools/hardware/runtime:exported_source_files"],
     visibility = ["//visibility:public"],
 )

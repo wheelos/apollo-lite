@@ -38,6 +38,9 @@ class ProductBuildTest(unittest.TestCase):
             "else:\n"
             "    with open(os.environ['BAZEL_ARGUMENTS'], 'a') as stream:\n"
             "        stream.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+            "    if sys.argv[1] == 'cquery':\n"
+            "        print('Analyzed preview')\n"
+            "        sys.exit(int(os.environ.get('PREVIEW_EXIT', '0')))\n"
         )
         bazelisk.chmod(0o755)
         for name in ["nvidia-smi", "lsmod", "ldconfig", "free"]:

@@ -1,4 +1,4 @@
-load("@apollo_products//tools/products:defs.bzl", "runtime_product")
+load("@core//runtime:product.bzl", "runtime_product")
 load("@core//runtime:runtime.bzl", "runtime_module")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
@@ -54,7 +54,6 @@ runtime_module(
         "alpha.dag": "dag/alpha/component.dag",
         "model.bin": "assets/models/alpha/fixture/model.bin",
     },
-    module_name = "alpha",
 )
 
 runtime_module(
@@ -65,7 +64,6 @@ runtime_module(
         "beta.conf": "conf/beta/component.conf",
         "beta.dag": "dag/beta/component.dag",
     },
-    module_name = "beta",
 )
 
 ASSETS = {

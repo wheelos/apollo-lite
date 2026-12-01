@@ -18,7 +18,7 @@ from typing import Optional, List, Any, Tuple
 import click
 from google.protobuf.json_format import MessageToDict, Parse
 from google.protobuf.message import Message
-from cyber.python.cyber_py3.record import RecordReader
+from pycyber.record import RecordReader
 
 # Channel to message type mapping (for display name only)
 CHANNEL_MESSAGE_TYPE_MAP = {

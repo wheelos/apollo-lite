@@ -29,7 +29,7 @@ from select import select
 import click
 from google.protobuf import text_format
 
-from cyber.python.cyber_py3 import cyber
+from pycyber import cyber
 
 from wheelos_msgs.localization_msgs.localization_pb2 import LocalizationEstimate
 from wheelos_msgs.routing_msgs.routing_pb2 import RoutingRequest

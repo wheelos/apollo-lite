@@ -6,7 +6,7 @@ import logging
 import signal
 import time
 
-from cyber.python.cyber_py3 import cyber
+from pycyber import cyber
 from wheelos_msgs.chassis_msgs.chassis_detail_pb2 import ChassisDetail
 
 # Override module path for specific message classes if needed.

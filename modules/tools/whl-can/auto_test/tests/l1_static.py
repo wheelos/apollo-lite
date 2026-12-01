@@ -1,6 +1,6 @@
 import time
 from util import success, fail, create_base_command
-from modules.common_msgs.chassis_msgs import chassis_pb2
+from wheelos_msgs.chassis_msgs import chassis_pb2
 
 
 def test_l1_driving_mode_transition(runner):

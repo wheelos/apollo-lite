@@ -1,0 +1,18 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "odom_local_map_planning_contract_test",
+    size = "small",
+    srcs = ["odom_local_map_planning_contract_test.cc"],
+    linkopts = ["-fopenmp"],
+    deps = [
+        "@wheelos_common//modules/common/configs:config_gflags",
+        "@wheelos_common//modules/common/vehicle_state:vehicle_state_provider",
+        "@wheelos_localization//modules/localization:fast_lio2_wheel_estimator",
+        "@wheelos_localization//modules/localization:odom_client",
+        "@wheelos_localization//modules/localization:sliding_window_odom_buffer",
+        "@wheelos_planning//modules/local_planning:lane_follow_planner",
+        "@wheelos_planning//modules/planning/common:gtest_exit_main",
+        "@wheelos_world_model//modules/world_model/local_map:local_scene_builder",
+    ],
+)

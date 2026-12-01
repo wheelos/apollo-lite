@@ -79,7 +79,7 @@
 **职责**：从 Apollo Cyber RT 录制文件读取消息。
 
 **关键属性**：
-- 使用 `cyber.python.cyber_py3.record.RecordReader`
+- 使用 `pycyber.record.RecordReader`
 - 使用 `read_messages()` 迭代消息
 
 **消息格式**：

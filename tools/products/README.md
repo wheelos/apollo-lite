@@ -19,24 +19,21 @@ load("@core//runtime:runtime.bzl", "runtime_module")
 load("@core//runtime:product.bzl", "runtime_product")
 
 runtime_module(
-    name = "localization_module",
-    module_name = "localization",
+    name = "localization",
     components = ["@your_localization//:component"],
-    files = {
-        ":localization_config": "conf/localization/component.pb.txt",
-        ":localization_dag": "dag/localization/component.dag",
-    },
+    confs = [":localization_config"],
+    dags = [":localization_dag"],
 )
 
 runtime_product(
-    name = "localization",
-    modules = [":localization_module"],
+    name = "single_localization",
+    modules = [":localization"],
     default_dag = "dag/localization/component.dag",
 )
 
 runtime_product(
     name = "autonomy",
-    modules = [":localization_module", ":perception_module", ":planning_module"],
+    modules = [":localization", ":perception", ":planning"],
     files = {":autonomy_launch": "launch/autonomy/autonomy.launch"},
     default_launch = "launch/autonomy/autonomy.launch",
 )
@@ -91,7 +88,7 @@ product launch. After sourcing the selected runtime's `bin/setup.bash`, start it
 explicitly with `smart_recorder --roadlog_root_dir=/absolute/writable/path`.
 This Roadlog selector currently validates against the local development source;
 Release use requires a published Tool Kit version exposing the same
-`@wheelos_tool_kit//roadlog:module` target. A local override is not Release
+`@wheelos_tool_kit//modules/tools/roadlog` target. A local override is not Release
 acceptance.
 
 The product label is its runtime tree. The generated sibling labels append

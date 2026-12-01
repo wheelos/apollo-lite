@@ -79,7 +79,7 @@ class ProductProfileTest(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual("roadlog:module" in result.stdout, expected)
+            self.assertEqual("roadlog:roadlog" in result.stdout, expected)
 
     def test_custom_module_typo_fails_in_analysis(self):
         result = self.preview("--modules=rtk_localiztion", "--compute=cpu")

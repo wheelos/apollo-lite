@@ -5,7 +5,7 @@ package(default_visibility = ["//visibility:public"])
 runtime_product(
     name = "runtime",
     default_dag = "dag/transform/static_transform.dag",
-    modules = ["@wheelos_transform//modules/transform:module"],
+    modules = ["@wheelos_transform//modules/transform"],
     package_file_name = "install.tar.gz",
 )
 

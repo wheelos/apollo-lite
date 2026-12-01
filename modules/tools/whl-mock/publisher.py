@@ -26,7 +26,7 @@ import uuid
 from google.protobuf import text_format
 from google.protobuf.message import Message
 
-from cyber.python.cyber_py3 import cyber
+from pycyber import cyber
 
 # ================= CHANNEL TO MESSAGE TYPE MAPPING ====================
 # Common channel to message type mappings for Apollo Cyber RT

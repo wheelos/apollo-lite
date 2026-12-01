@@ -7,7 +7,7 @@
 ## 前置条件
 
 - Apollo Cyber RT 环境正在运行
-- Python 3 环境已安装 cyber_py3 模块
+- Python 3 环境已安装 pycyber 模块
 - 相关通道正在发布数据
 
 ## 安装

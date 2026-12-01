@@ -20,7 +20,7 @@ import argparse
 from datetime import datetime
 from typing import Dict, Any, List
 
-from cyber.python.cyber_py3 import cyber
+from pycyber import cyber
 from wheelos_msgs.control_msgs import control_cmd_pb2
 from wheelos_msgs.chassis_msgs import chassis_pb2
 
@@ -1434,7 +1434,7 @@ def main(screen):
 if __name__ == "__main__":
     if not cyber.ok():
         print("ERROR: Apollo Cyber RT environment is not initialized.")
-        print("Please run 'source /apollo/scripts/runtime_env.sh' first.")
+        print("Please run 'source /apollo/setup.bash' or 'source <runtime>/bin/setup.bash' first.")
         exit(1)
     try:
         curses.wrapper(main)

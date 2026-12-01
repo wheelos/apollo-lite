@@ -15,19 +15,10 @@ from dataclasses import dataclass
 
 # Attempt to import Apollo Cyber RT modules
 try:
-    from cyber.python.cyber_py3 import cyber
-    from cyber.python.cyber_py3 import cyber_timer
-    from cyber.python.cyber_py3 import cyber_time
-
-    # Try importing Protobuf messages (compatible with Apollo 8.0+ and older versions)
-    try:
-        from modules.common_msgs.localization_msgs import localization_pb2
-        from modules.common_msgs.perception_msgs import traffic_light_detection_pb2
-        from modules.common_msgs.map_msgs.map_pb2 import Map
-    except ImportError:
-        import wheelos_msgs.localization_msgs.localization_pb2 as localization_pb2
-        from modules.perception.proto import traffic_light_detection_pb2
-        from modules.map.proto.map_pb2 import Map
+    from pycyber import cyber, cyber_time, cyber_timer
+    from wheelos_msgs.localization_msgs import localization_pb2
+    from wheelos_msgs.perception_msgs import traffic_light_detection_pb2
+    from wheelos_msgs.map_msgs.map_pb2 import Map
 except ImportError:
     print(
         "Error: Apollo Cyber python modules not found. Ensure you are in the Apollo Docker environment."
