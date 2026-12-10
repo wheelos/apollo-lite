@@ -1,0 +1,9 @@
+vehicle_param {
+  brand: DKIT
+  length: 1.0
+  width: 1.0
+  height: 1.0
+  wheel_base: 1.0
+  steer_ratio: 1.0
+  max_steer_angle: 1.0
+}

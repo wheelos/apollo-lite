@@ -1,5 +1,5 @@
 module_config {
-  module_library: "lib/components/beta/libbeta.so"
+  module_library: "libbeta.so"
   components {
     class_name: "ProductBeta"
     config {

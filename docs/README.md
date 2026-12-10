@@ -12,7 +12,10 @@ readers to the canonical location.
 
 ## Build and delivery
 
-- [Product builds and runtime products](../tools/products/README.md)
+- Product build inventories: `bash apollo.sh profiles` and
+  `bash apollo.sh build --product=<name>`
+- [Product builds and runtime assembly](../tools/products/README.md)
+- [Runtime layout and product contract](../pkgs/core/runtime/README.md)
 - [Hardware profile builds](../tools/hardware/README.md)
 - [Algorithm module selection](../tools/modules/README.md)
 - [Unified Cyber system assembly](../tools/system/README.md)
@@ -63,7 +66,8 @@ knowledge authority for contributors who have access to it.
 | --- | --- |
 | Product goals, supported workflows and entry links | Root README and this map |
 | Host/container procedures | `docs/setup.md` and `docker/` |
-| Build and runtime contracts | The owning directory under `tools/` |
+| Build inventory definitions | `tools/products/profiles.bazelrc` |
+| Runtime contract | `pkgs/core/runtime/README.md` |
 | Product defaults | `products/<product>/` |
 | Tool usage | The owning directory under `modules/tools/` |
 | Agent policy, procedures and workflows | `AGENTS.md` and `.agents/` |

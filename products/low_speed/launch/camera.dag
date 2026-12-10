@@ -1,5 +1,5 @@
 module_config {
-  module_library: "lib/components/sensors/libcamera_component.so"
+  module_library: "libcamera_component.so"
   components {
     class_name: "CameraComponent"
     config {

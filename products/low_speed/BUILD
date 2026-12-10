@@ -1,5 +1,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
-load("@core//runtime:product.bzl", "runtime_product")
+load("@core//runtime:runtime.bzl", "runtime_archive", "runtime_product")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("//tools/hardware:runtime.bzl", "selected_hardware_modules")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -19,8 +21,10 @@ COMMON_PRODUCT_FILES = {
     "@wheelos_common//modules/common/vehicle_model:vehicle_model_config_data": "conf/vehicles/default/vehicle_model_config.pb.txt",
 }
 
-HARDWARE_MODULES = [
-    "//tools/hardware/runtime:hardware",
+HARDWARE_MODULES = selected_hardware_modules()
+
+SHARED_MODULES = [
+    "@wheelos_common//modules/common/util:proj",
 ]
 
 ALGORITHM_MODULES_RTK = [
@@ -47,8 +51,19 @@ runtime_product(
     files = COMMON_PRODUCT_FILES | {
         "//products/low_speed/launch:devkit_x86.launch": "launch/low_speed/devkit_x86.launch",
     },
-    modules = HARDWARE_MODULES + ALGORITHM_MODULES_RTK + OPTIONAL_TOOL_MODULES,
+    modules = SHARED_MODULES + HARDWARE_MODULES + ALGORITHM_MODULES_RTK + OPTIONAL_TOOL_MODULES,
+)
+
+runtime_archive(
+    name = "devkit_x86_archive",
+    runtime = ":devkit_x86",
+)
+
+pkg_tar(
+    name = "devkit_x86_tar",
+    extension = "tar.gz",
     package_file_name = "devkit_x86.tar.gz",
+    deps = [":devkit_x86_archive"],
 )
 
 runtime_product(
@@ -56,8 +71,19 @@ runtime_product(
     files = COMMON_PRODUCT_FILES | {
         "//products/low_speed/launch:devkit_x86_ndt.launch": "launch/low_speed/devkit_x86_ndt.launch",
     },
-    modules = HARDWARE_MODULES + ALGORITHM_MODULES_NDT + OPTIONAL_TOOL_MODULES,
+    modules = SHARED_MODULES + HARDWARE_MODULES + ALGORITHM_MODULES_NDT + OPTIONAL_TOOL_MODULES,
+)
+
+runtime_archive(
+    name = "devkit_x86_ndt_archive",
+    runtime = ":devkit_x86_ndt",
+)
+
+pkg_tar(
+    name = "devkit_x86_ndt_tar",
+    extension = "tar.gz",
     package_file_name = "devkit_x86_ndt.tar.gz",
+    deps = [":devkit_x86_ndt_archive"],
 )
 
 alias(

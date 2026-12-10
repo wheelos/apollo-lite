@@ -24,7 +24,8 @@ def verify(runtime, component_files=None):
         if not plugin.is_file():
             raise FileNotFoundError(plugin)
     environment = dict(os.environ)
-    environment.pop("LD_LIBRARY_PATH", None)
+    environment["LD_LIBRARY_PATH"] = str(runtime / "lib")
+    environment["WHEELOS_RUNTIME_ROOT"] = str(runtime)
     environment.pop("RUNFILES_DIR", None)
     environment["GLOG_logtostderr"] = "1"
     with tempfile.TemporaryDirectory(prefix="hardware-loader-") as directory:
@@ -40,7 +41,7 @@ def verify(runtime, component_files=None):
         )
         with (Path(directory) / "mainboard.log").open("w+") as log:
             process = subprocess.Popen(
-                [str(runtime / "bin/run"), "--dag", str(dag)],
+                [str(runtime / "bin/mainboard"), "-d", str(dag)],
                 env=environment,
                 stdout=log,
                 stderr=subprocess.STDOUT,

@@ -1,20 +1,5 @@
-"""Compatibility exports; core owns the reusable system assembly rules."""
+"""Hardware profile module selection for Core runtime products."""
 
-load(
-    "@core//runtime:runtime.bzl",
-    _RuntimeModuleInfo = "RuntimeModuleInfo",
-    _required_runtime_input = "required_runtime_input",
-    _runtime_layout = "runtime_layout",
-    _runtime_module = "runtime_module",
-    _runtime_package_files = "runtime_package_files",
-    _runtime_resources = "runtime_resources",
-    _runtime_run = "runtime_run",
-)
+load(":defs.bzl", _selected_hardware_modules = "selected_hardware_modules")
 
-RuntimeModuleInfo = _RuntimeModuleInfo
-required_runtime_input = _required_runtime_input
-runtime_layout = _runtime_layout
-runtime_module = _runtime_module
-runtime_package_files = _runtime_package_files
-runtime_run = _runtime_run
-runtime_resources = _runtime_resources
+selected_hardware_modules = _selected_hardware_modules

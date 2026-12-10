@@ -109,5 +109,5 @@ bash apollo.sh profiles
 bash apollo.sh build --product=devkit-x86 --show
 ```
 
-See [Product builds](../tools/products/README.md) and the
-[documentation map](README.md) for build, runtime and delivery guidance.
+See the [runtime product contract](../pkgs/core/runtime/README.md) and the
+[documentation map](README.md) for runtime build and setup guidance.

@@ -1,7 +1,7 @@
 """Module contribution ownership is enforced during analysis."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
-load("@core//runtime:runtime.bzl", "RuntimeModuleInfo", "runtime_module", "runtime_resources")
+load("@core//runtime:runtime.bzl", "RuntimeModuleInfo", "runtime_module")
 
 def _module_impl(ctx):
     env = analysistest.begin(ctx)
@@ -15,7 +15,7 @@ def _module_impl(ctx):
 
 def _ownership_impl(ctx):
     env = analysistest.begin(ctx)
-    asserts.expect_failure(env, "shared Cyber configuration is owned by runtime_layout")
+    asserts.expect_failure(env, "shared Cyber configuration is owned by runtime_product")
     return analysistest.end(env)
 
 def _contribution_impl(ctx):
@@ -25,15 +25,14 @@ def _contribution_impl(ctx):
     asserts.true(env, len(module.entries) > 0)
     for _, destination in module.entries:
         allowed_prefixes = [
-            "lib/components/" + module.name + "/",
+            "lib/",
             "conf/" + module.name + "/",
             "dag/" + module.name + "/",
             "launch/" + module.name + "/",
-            "models/" + module.name + "/",
             "assets/" + module.name + "/",
             "assets/models/" + module.name + "/",
             "share/" + module.name + "/",
-            "bin/modules/" + module.name + "/",
+            "bin/" + module.name + "/",
         ]
         asserts.true(env, any([
             destination.startswith(prefix)
@@ -46,22 +45,17 @@ ownership_test = analysistest.make(_ownership_impl, expect_failure = True)
 contribution_test = analysistest.make(_contribution_impl)
 
 def module_tests():
+    """Declare ownership and fixture contribution analysis tests."""
     runtime_module(
         name = "example",
         testonly = True,
         files = {"example.conf": "conf/example/example.conf"},
     )
     module_test(name = "module_test", target_under_test = ":example")
-    runtime_resources(
-        name = "example_model_resources",
-        files = ["models/model_fixture.ts"],
-        module_name = "model_example",
-        namespace = "model_example",
-    )
     runtime_module(
         name = "model_example",
         testonly = True,
-        resources = [":example_model_resources"],
+        files = {"models/model_fixture.ts": "assets/models/model_example/model_fixture.ts"},
     )
     contribution_test(name = "model_module_test", target_under_test = ":model_example")
     runtime_module(
@@ -71,5 +65,5 @@ def module_tests():
         tags = ["manual"],
     )
     ownership_test(name = "ownership_test", target_under_test = ":invalid")
-    contribution_test(name = "vehicle_contribution_test", target_under_test = "@vehicle_infra//products/vehicle:vehicle")
-    contribution_test(name = "sensor_contribution_test", target_under_test = "@sensor_infra//tests/sensors:sensors")
+    contribution_test(name = "vehicle_contribution_test", target_under_test = ":vehicle")
+    contribution_test(name = "sensor_contribution_test", target_under_test = ":sensors")

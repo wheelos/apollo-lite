@@ -36,12 +36,12 @@ def lidar_targets(runtime = False):
         )
     return result
 
-def lidar_runtime_resources(prefix = ":"):
+def lidar_runtime_inputs(category):
     result = []
     for brand in LIDARS:
         result += enabled(
             "with_lidar_" + brand,
-            [prefix + "lidar_" + brand + "_runtime_resources"],
+            ["@hardware.lidar//" + brand + ":runtime_" + category],
         )
     return result
 
@@ -71,22 +71,41 @@ def selected_hardware_executables():
         "//conditions:default": ["@hardware.canbus//:tool"],
     })
 
-def selected_hardware_resources(prefix = ":"):
-    return lidar_runtime_resources(prefix) + select({
-        "@hardware.build//tools/hardware:camera_camera": [prefix + "camera_runtime_resources"],
-        "@hardware.build//tools/hardware:camera_camera_gst": [prefix + "camera_gst_runtime_resources"],
+def selected_hardware_resources():
+    return lidar_targets(runtime = True) + select({
+        "@hardware.build//tools/hardware:camera_camera": ["@hardware.camera//:runtime_data"],
+        "@hardware.build//tools/hardware:camera_camera_gst": ["@hardware.camera_gst//:runtime_data"],
         "//conditions:default": [],
     }) + select({
         "@hardware.build//tools/hardware:gnss_none": [],
-        "//conditions:default": [prefix + "gnss_runtime_resources"],
+        "//conditions:default": ["@hardware.gnss//:profile_runtime_data"],
     }) + select(dict(
         [(
             "@hardware.vehicle//brands:with_" + brand,
-            [prefix + "vehicle_runtime_resources"],
+            ["@hardware.vehicle//:profile_runtime_data"],
         ) for brand in VEHICLES] + [
             ("//conditions:default", []),
         ],
     ))
+
+def selected_hardware_modules():
+    return [
+        "//tools/hardware/runtime:hardware",
+        "//tools/hardware/runtime:lidar",
+    ] + select({
+        "@hardware.build//tools/hardware:camera_camera": ["@hardware.camera//:camera"],
+        "@hardware.build//tools/hardware:camera_camera_gst": ["@hardware.camera_gst//:camera_gst"],
+        "//conditions:default": [],
+    }) + select({
+        "@hardware.build//tools/hardware:gnss_none": [],
+        "//conditions:default": ["//tools/hardware/runtime:gnss"],
+    }) + select(dict(
+        [("@hardware.vehicle//brands:with_" + brand, ["//tools/hardware/runtime:vehicle"]) for brand in VEHICLES] +
+        [("//conditions:default", [])],
+    )) + select({
+        "@hardware.build//tools/hardware:canbus_none": [],
+        "//conditions:default": ["@hardware.canbus//:canbus"],
+    })
 
 def _manifest_impl(ctx):
     choices = {
@@ -113,7 +132,7 @@ def _manifest_impl(ctx):
             "forsense": "FORSENSE_BINARY",
         }[choices["gnss"]]
         config = ctx.actions.declare_file("gnss_conf.pb.txt")
-        ctx.actions.write(config, """# Example only: verify port, receiver configuration and calibration before use.
+        ctx.actions.write(config, """# Example only: configure port, receiver and site-specific proj4_text before use.
 data {
   format: %s
   serial { device: "/dev/ttyACM0" baud_rate: 115200 }
@@ -149,7 +168,7 @@ enable_sender_log: false
         "choices": choices,
         "components": [str(target.label) for target in ctx.attr.components],
         "component_files": [
-            ("lib/components/hardware/" if f.basename.endswith(".so") else "bin/modules/hardware/") + f.basename
+            ("lib/" if f.basename.endswith(".so") else "bin/canbus/") + f.basename
             for f in ctx.files.components
         ],
         "runtime_files": sorted([f.short_path for f in ctx.files.runtime_data]),

@@ -1,6 +1,6 @@
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag")
-load("@core//runtime:product.bzl", "runtime_product")
-load("@core//runtime:runtime.bzl", "required_runtime_input")
+load("@core//runtime:runtime.bzl", "runtime_archive", "runtime_product")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -67,9 +67,9 @@ label_flag(
     build_setting_default = ":configuration_required",
 )
 
-required_runtime_input(
+filegroup(
     name = "configuration_required",
-    message = "Supply reviewed //tools/system configuration label flags before assembling modules.",
+    srcs = [],
 )
 
 config_setting(
@@ -103,25 +103,15 @@ runtime_product(
         ":with_roadlog": ["@wheelos_tool_kit//modules/tools/roadlog"],
         "//conditions:default": [],
     }),
-    package_file_name = "install.tar.gz",
 )
 
-alias(
-    name = "run",
-    actual = ":runtime_run",
+runtime_archive(
+    name = "runtime_archive",
+    runtime = ":runtime",
 )
 
-alias(
-    name = "package_files",
-    actual = ":runtime_files",
-)
-
-alias(
-    name = "package",
-    actual = ":runtime_package",
-)
-
-alias(
-    name = "install_dir",
-    actual = ":runtime_install",
+pkg_tar(
+    name = "runtime_tar",
+    extension = "tar.gz",
+    deps = [":runtime_archive"],
 )

@@ -1,5 +1,5 @@
 module_config {
-  module_library: "lib/components/vehicle/libcanbus_component.so"
+  module_library: "libcanbus_component.so"
   timer_components {
     class_name: "CanbusComponent"
     config {

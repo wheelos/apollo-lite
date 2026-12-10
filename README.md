@@ -24,7 +24,7 @@ The repository owns:
 - low-speed product configuration and launch topology;
 - hardware, module and runtime-product selection;
 - the managed Ubuntu development environment;
-- runtime assembly, packaging, installation and cross-module tests;
+- runtime-product assembly, shared runtime setup and cross-module tests;
 - contributor and agent workflows.
 
 It does not own the implementation of every algorithm module. Those modules
@@ -35,9 +35,9 @@ remain in their source repositories listed in [`wheelos.repos`](wheelos.repos).
 | Goal | Start here |
 | --- | --- |
 | Prepare the host and enter the development container | [Host setup](docs/setup.md) |
-| Preview or build a product inventory | [Product builds](tools/products/README.md#legacy-build-inventories) |
+| Preview or build a product inventory | `bash apollo.sh profiles` and `bash apollo.sh build --product=<name>` |
 | Inspect the low-speed product definition | [products/low_speed](products/low_speed/BUILD) |
-| Build a complete runtime product | [Runtime products](tools/products/README.md#runtime-products-one-component-or-many) |
+| Build a runtime product | [Product builds and runtime assembly](tools/products/README.md) |
 | Select hardware or sensor backends | [Hardware builds](tools/hardware/README.md) |
 | Select algorithm modules | [Selected modules](tools/modules/README.md) |
 | Assemble one shared Cyber system | [System assembly](tools/system/README.md) |
@@ -71,39 +71,11 @@ bash apollo.sh profiles
 bash apollo.sh build --product=devkit-x86 --show
 ```
 
-Build and run the explicit low-speed runtime product:
-
-```bash
-bash apollo.sh build \
-  --product=//products/low_speed:devkit_x86 \
-  --config=product_devkit-x86 \
-  --show
-
-bash apollo.sh run \
-  --product=//products/low_speed:devkit_x86 \
-  --config=product_devkit-x86 \
-  -- --launch launch/low_speed/devkit_x86.launch
-```
-
-`devkit-x86` is a build inventory. `//products/low_speed:devkit_x86` is the
-runtime-product label used for build, run, package and install. They serve
-different purposes and should not be treated as interchangeable deployment
-qualification.
-
-For local delivery validation, add `--source=dev`:
-
-```bash
-bash apollo.sh package \
-  --product=//products/low_speed:devkit_x86 \
-  --source=dev \
-  --config=product_devkit-x86
-
-bash apollo.sh install \
-  --product=//products/low_speed:devkit_x86 \
-  --source=dev \
-  --config=product_devkit-x86 \
-  --destdir=/absolute/install/path
-```
+`devkit-x86` is a build inventory; `//products/low_speed:devkit_x86` is the
+runtime-product label. The low-speed runtime is currently blocked by
+unmigrated algorithms including Planning; it is not a validated deployment.
+See [runtime assembly](tools/products/README.md) for the contract and for how
+to build a migrated product and source its `bin/setup.bash`.
 
 Do not start vehicle or sensor programs until the target hardware, calibration,
 domain, topic and safety configuration have been reviewed.
@@ -113,7 +85,7 @@ domain, topic and safety configuration have been reviewed.
 | Path | Responsibility |
 | --- | --- |
 | [`products/low_speed/`](products/low_speed/) | Low-speed product defaults, vehicle template and launch topology |
-| [`tools/products/`](tools/products/README.md) | Customer-facing build inventories and `runtime_product` assembly |
+| [`tools/products/profiles.bazelrc`](tools/products/profiles.bazelrc) | Customer-facing build inventory definitions |
 | [`tools/hardware/`](tools/hardware/README.md) | Hardware profile selection, runtime assembly and packaging |
 | [`tools/modules/`](tools/modules/README.md) | Algorithm-module selection across external repositories |
 | [`tools/system/`](tools/system/README.md) | One shared Core/tool/configuration system with explicit modules |
@@ -141,7 +113,8 @@ qualified for a deployment. They are not vehicle safety certification.
 
 - [Documentation map](docs/README.md)
 - [Host setup and container lifecycle](docs/setup.md)
-- [Build and runtime products](tools/products/README.md)
+- [Product builds and runtime assembly](tools/products/README.md)
+- Product inventory commands: `bash apollo.sh profiles` and `bash apollo.sh build --product=<name>`.
 - [Hardware profiles](tools/hardware/README.md)
 - [Agent Guide](AGENTS.md)
 - [Skills](.agents/skills/README.md)

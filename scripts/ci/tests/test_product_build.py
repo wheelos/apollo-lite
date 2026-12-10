@@ -106,27 +106,40 @@ class ProductBuildTest(unittest.TestCase):
         _, calls = self.run_cli("build", "--product=devkit-x86", "--show")
         self.assertEqual([call[0] for call in calls], ["cquery"])
 
-    def test_runtime_label_routes_build_and_delivery_through_same_definition(self):
-        for action, suffix, options in (
-            ("build", "", []),
-            ("build", "", ["--show"]),
-            ("run", "_run", []),
-            ("package", "_package", ["--source=dev"]),
-            ("install", "_install", ["--source=dev", "--destdir=/tmp/product"]),
-        ):
-            with self.subTest(action=action, options=options):
+    def test_runtime_label_builds_only_the_product_tree(self):
+        _, calls = self.run_cli(
+            "build",
+            "--product=//products/example:single",
+            "--config=product_example",
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertIn("build", calls[0])
+        self.assertIn("//products/example:single", calls[0])
+        self.assertNotIn("//products/example:single_run", calls[0])
+        self.assertNotIn("//products/example:single_package", calls[0])
+        self.assertNotIn("//products/example:single_install", calls[0])
+        self.assertIn("--nosystem_rc", calls[0])
+        self.assertIn("--nohome_rc", calls[0])
+        self.assertIn("--config=dev", calls[0])
+        self.assertIn("--config=product_example", calls[0])
+
+    def test_legacy_runtime_actions_are_rejected_without_build_probes(self):
+        for action in ("run", "install", "package"):
+            with self.subTest(action=action):
                 self.capture.unlink(missing_ok=True)
-                _, calls = self.run_cli(
-                    action, "--product=//products/example:single", *options
-                )
-                self.assertEqual(len(calls), 1)
-                self.assertIn("//products/example:single" + suffix, calls[0])
-                self.assertIn("--nosystem_rc", calls[0])
-                self.assertIn("--nohome_rc", calls[0])
-                self.assertIn("--config=dev", calls[0])
-                if "--show" in options:
-                    self.assertIn("cquery", calls[0])
-                    self.assertNotIn("build", calls[0])
+                result, calls = self.run_cli(action, code=2)
+                self.assertFalse(calls)
+                self.assertIn("no longer supported", result.stderr)
+                self.assertIn("bin/setup.bash", result.stderr)
+
+    def test_release_fails_before_build_or_install(self):
+        for args in ((), ("hardware", "--clean"), ("--product=//products/demo:runtime",)):
+            with self.subTest(args=args):
+                result, calls = self.run_cli("release", *args, code=2)
+                self.assertFalse(calls)
+                self.assertIn("no longer supported", result.stderr)
+                self.assertIn("runtime_archive", result.stderr)
+                self.assertIn("not production release qualification", result.stderr)
 
     def test_build_help_does_not_probe_environment(self):
         _, calls = self.run_cli("build", "--help")

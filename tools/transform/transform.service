@@ -7,7 +7,7 @@ User=wheelos
 WorkingDirectory=/opt/wheelos/transform
 EnvironmentFile=/etc/wheelos/transform.env
 Environment=GLOG_logtostderr=1
-ExecStart=/opt/wheelos/transform/bin/run
+ExecStart=/bin/bash -c 'source /opt/wheelos/transform/bin/setup.bash && exec mainboard -d dag/transform/static_transform.dag'
 KillSignal=SIGINT
 KillMode=mixed
 TimeoutStopSec=15

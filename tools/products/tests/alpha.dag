@@ -1,5 +1,5 @@
 module_config {
-  module_library: "lib/components/alpha/libalpha.so"
+  module_library: "libalpha.so"
   timer_components {
     class_name: "ProductAlpha"
     config {

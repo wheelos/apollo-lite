@@ -1,0 +1,7 @@
+<cyber>
+  <module>
+    <name>synthetic_sensor</name>
+    <dag_conf>dag/sensors/synthetic.dag</dag_conf>
+    <process_name>synthetic_sensor</process_name>
+  </module>
+</cyber>

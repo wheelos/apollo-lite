@@ -14,7 +14,7 @@ APOLLO_ENV=""
 
 : ${STAGE:=dev}
 
-AVAILABLE_COMMANDS="profiles config run install package build build_dbg build_opt build_cpu build_gpu build_opt_gpu test coverage lint \
+AVAILABLE_COMMANDS="profiles config build build_dbg build_opt build_cpu build_gpu build_opt_gpu test coverage lint \
                     buildify check build_fe build_teleop build_prof doc clean format usage -h --help"
 
 function check_architecture_support() {
@@ -110,10 +110,8 @@ function _usage() {
     Options: --mode=opt|dbg --jobs=N --cpus=N --rams=MB
     build --all: explicitly build all modules; legacy bare build also builds all.
     Product presets are build inventories, not deployment qualification.
-    Runtime products: build|run|install|package --product=//products/demo:runtime
-    One runtime_product definition assembles one or many components.
-    install requires --destdir=/absolute/path; delivery uses release sources by default.
-    Migration guide: tools/products/README.md#legacy-command-migration
+    Runtime products: build --product=//products/demo:runtime
+    Then source bazel-bin/products/demo/runtime/bin/setup.bash.
     Advanced/legacy commands follow."
     echo -e "\n${RED}Options${NO_COLOR}:
     ${BLUE}config${NO_COLOR}: show guidance for local Bazel overrides (.bazelrc.user); read-only.
@@ -131,10 +129,9 @@ function _usage() {
     ${BLUE}build_teleop${NO_COLOR}: run build with teleop enabled.
     ${BLUE}build_prof [module]${NO_COLOR}: build with perf profiling support. Not implemented yet.
     ${BLUE}doc${NO_COLOR}: generate doxygen document
-    ${BLUE}run${NO_COLOR}: develop and start a registered runtime (e.g. run transform)
-    ${BLUE}install${NO_COLOR}: install a runtime (--destdir=/absolute/path; release sources by default)
-    ${BLUE}package${NO_COLOR}: archive a runtime (release sources by default)
-    ${BLUE}release${NO_COLOR}: legacy development-source binary delivery
+    Runtime startup: build the runtime product with Bazel, then source its
+    generated bin/setup.bash.
+    ${BLUE}release${NO_COLOR}: unavailable; define runtime_archive and pkg_tar for a migrated product
     ${BLUE}clean${NO_COLOR}: cleanup bazel output and log/coredump files
     ${BLUE}format${NO_COLOR}: format C++/Python/Bazel/Shell files
     ${BLUE}usage${NO_COLOR}: show this message and exit
@@ -181,10 +178,6 @@ function main() {
             return
             ;;
         config) _config_bazel_local_override "$@"; return ;;
-        run|install|package)
-            python3 "${TOP_DIR}/scripts/ci/apollo_runtime.py" "${cmd}" "$@"
-            return
-            ;;
         build)
             local arg
             for arg in "$@"; do
@@ -199,6 +192,14 @@ function main() {
             if [[ "$#" -eq 0 ]]; then
                 warning "Bare build compiles ALL modules. Prefer build --product=<name>; use build --all to request a full build explicitly."
             fi
+            ;;
+        run|install|package)
+            error "'apollo.sh ${cmd}' is no longer supported. Build the runtime product with 'apollo.sh build --product=//package:target', then source its generated bin/setup.bash."
+            return 2
+            ;;
+        release)
+            error "'apollo.sh release' is no longer supported. Declare runtime_archive and pkg_tar for an explicitly migrated runtime_product; this is not production release qualification."
+            return 2
             ;;
     esac
     local option
@@ -263,9 +264,6 @@ function main() {
             ;;
         clean)
             env ${APOLLO_ENV} bash "${APOLLO_ROOT_DIR}/scripts/ci/apollo_clean.sh" "$@"
-            ;;
-        release)
-            env ${APOLLO_ENV} bash "${APOLLO_ROOT_DIR}/scripts/ci/apollo_release.sh" "$@"
             ;;
         doc)
             env ${APOLLO_ENV} bash "${APOLLO_ROOT_DIR}/scripts/ci/apollo_docs.sh" "$@"

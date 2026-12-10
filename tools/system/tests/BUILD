@@ -1,6 +1,5 @@
-load("@core//runtime:runtime.bzl", "runtime_layout", "runtime_package_files")
+load("@core//runtime:runtime.bzl", "runtime_archive", "runtime_module", "runtime_product")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_python//python:defs.bzl", "py_test")
 load(":module_test.bzl", "module_tests")
@@ -30,27 +29,60 @@ cc_binary(
     ],
 )
 
-runtime_layout(
+cc_binary(
+    name = "libsynthetic_sensor.so",
+    testonly = True,
+    srcs = ["synthetic_sensor.cc"],
+    linkshared = True,
+    linkstatic = False,
+    deps = [
+        "@core//cyber",
+        "@wheelos_msgs//wheelos_msgs/sensor_msgs:sensor_image_cc_proto",
+    ],
+)
+
+runtime_module(
+    name = "vehicle",
+    testonly = True,
+    components = ["@hardware.vehicle//:component"],
+    files = {
+        "fixtures/canbus_conf.pb.txt": "conf/vehicle/canbus_conf.pb.txt",
+        "fixtures/vehicle.conf": "conf/vehicle/vehicle.conf",
+        "fixtures/vehicle.dag": "dag/vehicle/vehicle.dag",
+        "fixtures/vehicle.launch": "launch/vehicle/vehicle.launch",
+        "fixtures/vehicle_param.pb.txt": "conf/vehicle/vehicle_param.pb.txt",
+    },
+)
+
+runtime_module(
+    name = "sensors",
+    testonly = True,
+    components = [":libsynthetic_sensor.so"],
+    files = {
+        "fixtures/synthetic.dag": "dag/sensors/synthetic.dag",
+        "fixtures/synthetic.launch": "launch/sensors/synthetic.launch",
+    },
+)
+
+runtime_product(
     name = "runtime",
     testonly = True,
     cyber_conf = "conf/cyber.pb.conf",
     files = {
-        "models/model_fixture.ts": "models/example/model.engine",
-        "@vehicle_infra//tests/fixtures:vehicle-fake.pb.txt": "conf/vehicle/canbus_conf.pb.txt",
-        "@vehicle_infra//tests/fixtures:vehicle-parameters-fake.pb.txt": "conf/vehicle/vehicle_param.pb.txt",
+        "models/model_fixture.ts": "assets/models/example/model.engine",
     },
     modules = [
-        "@vehicle_infra//products/vehicle:vehicle",
-        "@sensor_infra//tests/sensors:sensors",
+        ":vehicle",
+        ":sensors",
     ],
-    required_configs = [
-        "conf/vehicle/canbus_conf.pb.txt",
-        "conf/vehicle/vehicle_param.pb.txt",
-    ],
+    target_compatible_with = select({
+        ":fake_can": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
 )
 
-runtime_package_files(
-    name = "package_files",
+runtime_archive(
+    name = "runtime_archive",
     testonly = True,
     runtime = ":runtime",
 )
@@ -58,14 +90,8 @@ runtime_package_files(
 pkg_tar(
     name = "archive",
     testonly = True,
-    srcs = [":package_files"],
     extension = "tar.gz",
-)
-
-pkg_install(
-    name = "installer",
-    testonly = True,
-    srcs = [":package_files"],
+    deps = [":runtime_archive"],
 )
 
 py_test(
@@ -77,11 +103,9 @@ py_test(
         "$(rlocationpath :runtime)",
         "$(rlocationpath :record_probe)",
         "$(rlocationpath :archive)",
-        "$(rlocationpath :installer)",
     ],
     data = [
         ":archive",
-        ":installer",
         ":record_probe",
         ":runtime",
     ],

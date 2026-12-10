@@ -1,13 +1,9 @@
-load("@core//runtime:product.bzl", "runtime_product")
-load("@core//runtime:runtime.bzl", "runtime_resources")
-load(":defs.bzl", "LIDARS", "VEHICLES", "hardware_manifest", "selected_hardware_components", "selected_hardware_executables", "selected_hardware_resources")
+load("@core//runtime:runtime.bzl", "runtime_archive", "runtime_product")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_python//python:defs.bzl", "py_test")
+load(":defs.bzl", "LIDARS", "hardware_manifest", "selected_hardware_components", "selected_hardware_executables", "selected_hardware_modules", "selected_hardware_resources")
 
 package(default_visibility = ["//visibility:public"])
-
-alias(
-    name = "run",
-    actual = ":runtime_run",
-)
 
 platform(
     name = "linux_x86_64",
@@ -20,44 +16,6 @@ platform(
 COMPONENTS = selected_hardware_components()
 
 CAN_EXECUTABLES = selected_hardware_executables()
-
-[
-    runtime_resources(
-        name = "lidar_" + brand + "_runtime_resources",
-        files = ["@hardware.lidar//" + brand + ":runtime_data"],
-        module_name = "hardware",
-        namespace = "hardware/lidar",
-    )
-    for brand in LIDARS
-]
-
-runtime_resources(
-    name = "camera_runtime_resources",
-    files = ["@hardware.camera//:runtime_data"],
-    module_name = "hardware",
-    namespace = "hardware/camera",
-)
-
-runtime_resources(
-    name = "camera_gst_runtime_resources",
-    files = ["@hardware.camera_gst//:runtime_data"],
-    module_name = "hardware",
-    namespace = "hardware/camera_gst",
-)
-
-runtime_resources(
-    name = "gnss_runtime_resources",
-    files = ["@hardware.gnss//:profile_runtime_data"],
-    module_name = "hardware",
-    namespace = "hardware/gnss",
-)
-
-runtime_resources(
-    name = "vehicle_runtime_resources",
-    files = ["@hardware.vehicle//:profile_runtime_data"],
-    module_name = "hardware",
-    namespace = "hardware/vehicle",
-)
 
 RUNTIME_RESOURCES = selected_hardware_resources()
 
@@ -115,32 +73,48 @@ test_suite(
 
 runtime_product(
     name = "runtime",
-    files = {
-        "//products/low_speed/conf:global_flagfile": "conf/global_config/",
-        "//products/low_speed/conf:vehicle_config_data": "conf/vehicles/default/",
-    },
-    modules = ["//tools/hardware/runtime:hardware"],
-    package_file_name = "install.tar.gz",
+    modules = selected_hardware_modules() + ["@wheelos_common//modules/common/util:proj"],
 )
 
-alias(
-    name = "package_files",
-    actual = ":runtime_files",
+runtime_archive(
+    name = "runtime_archive",
+    runtime = ":runtime",
 )
 
-alias(
+filegroup(
+    name = "runtime_manifest",
+    srcs = [":runtime"],
+    output_group = "manifest",
+)
+
+py_test(
+    name = "runtime_manifest_test",
+    size = "small",
+    srcs = ["runtime_manifest_test.py"],
+    args = [
+        "$(location :runtime_manifest)",
+        "$(location :manifest)",
+        "$(location @hardware.vehicle//:flag_config)",
+    ],
+    data = [
+        ":manifest",
+        ":runtime_manifest",
+        "@hardware.vehicle//:flag_config",
+    ],
+    legacy_create_init = 0,
+)
+
+pkg_tar(
     name = "package",
-    actual = ":runtime_package",
-)
-
-alias(
-    name = "install_dir",
-    actual = ":runtime_install",
+    extension = "tar.gz",
+    package_file_name = "install.tar.gz",
+    deps = [":runtime_archive"],
 )
 
 test_suite(
     name = "tests",
     tests = [
+        ":runtime_manifest_test",
         "@hardware.canbus//can_client:can_client_factory_test",
         "@hardware.gnss//parser:parser_factory_test",
         "@hardware.vehicle//brands:vehicle_selection_test",

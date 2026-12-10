@@ -1,32 +1,22 @@
-load("@core//runtime:product.bzl", "runtime_product")
+load("@core//runtime:runtime.bzl", "runtime_archive", "runtime_product")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 
 package(default_visibility = ["//visibility:public"])
 
 runtime_product(
     name = "runtime",
-    default_dag = "dag/transform/static_transform.dag",
     modules = ["@wheelos_transform//modules/transform"],
-    package_file_name = "install.tar.gz",
 )
 
-alias(
-    name = "run",
-    actual = ":runtime_run",
+runtime_archive(
+    name = "runtime_archive",
+    runtime = ":runtime",
 )
 
-alias(
-    name = "package_files",
-    actual = ":runtime_files",
-)
-
-alias(
-    name = "package",
-    actual = ":runtime_package",
-)
-
-alias(
-    name = "install_dir",
-    actual = ":runtime_install",
+pkg_tar(
+    name = "runtime_tar",
+    extension = "tar.gz",
+    deps = [":runtime_archive"],
 )
 
 filegroup(

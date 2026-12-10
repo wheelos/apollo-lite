@@ -1,7 +1,7 @@
-load("@core//runtime:product.bzl", "runtime_product")
-load("@core//runtime:runtime.bzl", "runtime_module")
+load("@core//runtime:runtime.bzl", "runtime_archive", "runtime_module", "runtime_product")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_python//python:defs.bzl", "py_test")
 
 package(default_visibility = ["//visibility:private"])
 
@@ -37,18 +37,10 @@ cc_binary(
     ],
 )
 
-py_binary(
-    name = "diagnose",
-    testonly = True,
-    srcs = ["diagnose.py"],
-    deps = ["@wheelos_msgs//wheelos_msgs/chassis_msgs:chassis_py_pb2"],
-)
-
 runtime_module(
     name = "alpha",
     testonly = True,
     components = [":libalpha.so"],
-    executables = [":diagnose"],
     files = {
         "alpha.conf": "conf/alpha/component.conf",
         "alpha.dag": "dag/alpha/component.dag",
@@ -66,31 +58,15 @@ runtime_module(
     },
 )
 
-ASSETS = {
-    "models/alpha/fixture/model.bin": "3147ff706091c46ed758da951a053ad025d4929782bee3591d163cc527715ecf",
-}
-
-runtime_product(
-    name = "strict",
-    testonly = True,
-    default_dag = "dag/alpha/component.dag",
-    modules = [":alpha"],
-    required_assets = ASSETS,
-    required_configs = ["conf/alpha/component.conf"],
-)
-
 runtime_product(
     name = "single",
     testonly = True,
-    default_dag = "dag/alpha/component.dag",
     modules = [":alpha"],
-    required_assets = ASSETS,
 )
 
 runtime_product(
     name = "combined",
     testonly = True,
-    default_launch = "launch/autonomy/combined.launch",
     files = {
         "beta_product.conf": "conf/beta/component.conf",
         "combined.launch": "launch/autonomy/combined.launch",
@@ -99,7 +75,19 @@ runtime_product(
         ":alpha",
         ":beta",
     ],
-    required_assets = ASSETS,
+)
+
+runtime_archive(
+    name = "combined_archive",
+    testonly = True,
+    runtime = ":combined",
+)
+
+pkg_tar(
+    name = "combined_tar",
+    testonly = True,
+    extension = "tar.gz",
+    deps = [":combined_archive"],
 )
 
 py_test(
@@ -110,16 +98,12 @@ py_test(
     args = [
         "$(rlocationpath :single)",
         "$(rlocationpath :combined)",
-        "$(rlocationpath :combined_package)",
-        "$(rlocationpath :combined_install)",
-        "$(rlocationpath :strict)",
+        "$(rlocationpath :combined_tar)",
     ],
     data = [
         ":combined",
-        ":combined_install",
-        ":combined_package",
+        ":combined_tar",
         ":single",
-        ":strict",
     ],
     main = "integration_test.py",
     tags = ["exclusive"],

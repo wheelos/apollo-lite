@@ -1,6 +1,5 @@
 """Transform module boundaries; run in the managed development container."""
 
-import hashlib
 import subprocess
 import sys
 import tempfile
@@ -37,15 +36,6 @@ def bazel(*args):
     )
 
 
-def tree_contents(directory, include_modes=False):
-    return {
-        path.relative_to(directory).as_posix(): (
-            hashlib.sha256(path.read_bytes()).hexdigest(),
-            path.stat().st_mode & 0o777 if include_modes else None,
-        )
-        for path in directory.rglob("*")
-        if path.is_file()
-    }
 
 
 class OfficialInstallerTest(unittest.TestCase):
@@ -140,106 +130,6 @@ class OfficialInstallerTest(unittest.TestCase):
                 )
                 self.assertEqual(installed.stat().st_mode & 0o777, 0o644)
 
-    def test_directory_installation_preserves_source_runtime(self):
-        for module in ("transform", "hardware"):
-            with (
-                self.subTest(module=module),
-                tempfile.TemporaryDirectory(
-                    prefix=f"{module}-official-install-"
-                ) as directory,
-            ):
-                destination = Path(directory) / "runtime"
-                options = ["--config=hw_x86_devkit"] if module == "hardware" else []
-                runtime_build = bazel(
-                    "build",
-                    *options,
-                    f"//tools/{module}:runtime",
-                )
-                self.assertEqual(
-                    runtime_build.returncode,
-                    0,
-                    runtime_build.stdout + runtime_build.stderr,
-                )
-                result = bazel(
-                    "run",
-                    *options,
-                    f"//tools/{module}:install_dir",
-                    "--",
-                    "--destdir",
-                    str(destination),
-                )
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                source = WORKSPACE / f"bazel-bin/tools/{module}/runtime"
-                contents = tree_contents(source)
-                self.assertTrue(contents)
-                self.assertEqual(tree_contents(destination), contents)
-                if module == "hardware":
-                    flags = (
-                        destination / "conf/global_config/global_flagfile.txt"
-                    ).read_text()
-                    vehicle = next(
-                        line.split("=", 1)[1]
-                        for line in flags.splitlines()
-                        if line.startswith("--vehicle_config_path=")
-                    )
-                    self.assertFalse(Path(vehicle).is_absolute())
-                    default_vehicle_param = (
-                        WORKSPACE
-                        / "products/low_speed/conf/vehicles/default"
-                        / "vehicle_param.pb.txt"
-                    )
-                    self.assertEqual(
-                        (destination / vehicle).read_bytes(),
-                        default_vehicle_param.read_bytes(),
-                    )
-                if module == "transform":
-                    self.assertTrue(
-                        (destination / "dag/transform/static_transform.dag").is_file()
-                    )
-                    self.assertTrue(
-                        (
-                            destination / "launch/transform/static_transform.launch"
-                        ).is_file()
-                    )
-                    self.assertTrue(
-                        (
-                            destination
-                            / "lib/components/transform"
-                            / "libstatic_transform_component.so"
-                        ).is_file()
-                    )
-                self.assertEqual(
-                    (destination / "bin/mainboard").stat().st_mode & 0o777,
-                    0o755,
-                )
-                for path in destination.rglob("*.dag"):
-                    self.assertEqual(path.stat().st_mode & 0o777, 0o644)
-                archive = bazel("build", *options, f"//tools/{module}:package")
-                self.assertEqual(archive.returncode, 0, archive.stderr)
-                extracted = Path(directory) / "extracted"
-                extracted.mkdir()
-                subprocess.run(
-                    [
-                        "tar",
-                        "--no-same-owner",
-                        "-xzf",
-                        str(WORKSPACE / f"bazel-bin/tools/{module}/install.tar.gz"),
-                        "-C",
-                        str(extracted),
-                    ],
-                    check=True,
-                )
-                installed_files = tree_contents(destination, include_modes=True)
-                archived_files = tree_contents(extracted, include_modes=True)
-                self.assertEqual(installed_files.keys(), archived_files.keys())
-                self.assertFalse(
-                    [
-                        path
-                        for path in installed_files
-                        if installed_files[path] != archived_files[path]
-                    ],
-                    "Installed and archived files must match in content and mode",
-                )
 
 
 class TransformProfileTest(unittest.TestCase):
@@ -266,13 +156,13 @@ class TransformProfileTest(unittest.TestCase):
     def test_source_runtime_does_not_schedule_archiving(self):
         result = bazel(
             "aquery",
-            'mnemonic("PackageTar|RuntimePackageMapping", '
-            "deps(//tools/transform:run))",
+            'mnemonic("PackageTar|RuntimeArchive", '
+            "deps(//tools/transform:runtime))",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "")
         packaged = bazel(
-            "aquery", 'mnemonic("PackageTar", deps(//tools/transform:package))'
+            "aquery", 'mnemonic("PackageTar", deps(//tools/transform:runtime_tar))'
         )
         self.assertEqual(packaged.returncode, 0, packaged.stderr)
         self.assertIn("Mnemonic: PackageTar", packaged.stdout)

@@ -34,9 +34,9 @@ Apollo-Lite 是低速自动驾驶系统的产品集成根仓库。它通过 Bzlm
 | 目标 | 入口 |
 | --- | --- |
 | 准备宿主机并进入开发容器 | [环境准备](docs/setup.md) |
-| 预览或构建产品档位 | [产品构建](tools/products/README.md#legacy-build-inventories) |
+| 预览或构建产品档位 | `bash apollo.sh profiles` 和 `bash apollo.sh build --product=<name>` |
 | 查看低速产品定义 | [products/low_speed](products/low_speed/BUILD) |
-| 构建完整运行时产品 | [运行时产品](tools/products/README.md#runtime-products-one-component-or-many) |
+| 构建运行时产品 | [产品构建与运行时组装](tools/products/README.md) |
 | 选择硬件或传感器后端 | [硬件构建](tools/hardware/README.md) |
 | 选择算法模块 | [算法模块](tools/modules/README.md) |
 | 组装统一的 Cyber 系统 | [系统组装](tools/system/README.md) |
@@ -69,37 +69,10 @@ bash apollo.sh profiles
 bash apollo.sh build --product=devkit-x86 --show
 ```
 
-构建并运行显式的低速运行时产品：
-
-```bash
-bash apollo.sh build \
-  --product=//products/low_speed:devkit_x86 \
-  --config=product_devkit-x86 \
-  --show
-
-bash apollo.sh run \
-  --product=//products/low_speed:devkit_x86 \
-  --config=product_devkit-x86 \
-  -- --launch launch/low_speed/devkit_x86.launch
-```
-
-`devkit-x86` 是构建档位；`//products/low_speed:devkit_x86` 是可执行、可打包和可安装的
-运行时产品标签。二者用途不同，构建成功也不代表完成部署资格认证。
-
-进行本地交付验证时增加 `--source=dev`：
-
-```bash
-bash apollo.sh package \
-  --product=//products/low_speed:devkit_x86 \
-  --source=dev \
-  --config=product_devkit-x86
-
-bash apollo.sh install \
-  --product=//products/low_speed:devkit_x86 \
-  --source=dev \
-  --config=product_devkit-x86 \
-  --destdir=/absolute/install/path
-```
+`devkit-x86` 是构建档位；`//products/low_speed:devkit_x86` 是运行时产品标签。
+低速运行时目前受 Planning 等尚未迁移的算法阻塞，不是已验证的部署产物。
+运行时契约及迁移完成后构建和 source `bin/setup.bash` 的方法见
+[运行时组装](tools/products/README.md)。
 
 在车辆、传感器、标定、Cyber 域、消息通道和安全配置经过审核前，不应启动车辆或传感器程序。
 
@@ -108,7 +81,7 @@ bash apollo.sh install \
 | 路径 | 职责 |
 | --- | --- |
 | [`products/low_speed/`](products/low_speed/) | 低速产品默认配置、车辆参数模板和启动拓扑 |
-| [`tools/products/`](tools/products/README.md) | 面向用户的产品档位和 `runtime_product` 组装 |
+| [`tools/products/profiles.bazelrc`](tools/products/profiles.bazelrc) | 面向用户的产品构建档位定义 |
 | [`tools/hardware/`](tools/hardware/README.md) | 硬件配置选择、运行时组装和打包 |
 | [`tools/modules/`](tools/modules/README.md) | 跨外部仓库选择算法模块 |
 | [`tools/system/`](tools/system/README.md) | 使用显式模块组装统一 Core、工具和配置的系统 |
@@ -133,7 +106,8 @@ bash apollo.sh install \
 
 - [文档地图](docs/README.md)
 - [环境准备与容器生命周期](docs/setup.md)
-- [构建与运行时产品](tools/products/README.md)
+- [产品构建与运行时组装](tools/products/README.md)
+- 产品档位命令：`bash apollo.sh profiles` 和 `bash apollo.sh build --product=<name>`。
 - [硬件配置](tools/hardware/README.md)
 - [Agent Guide](AGENTS.md)
 - [Skills](.agents/skills/README.md)

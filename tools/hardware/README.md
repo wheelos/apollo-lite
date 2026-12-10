@@ -3,27 +3,14 @@
 For the simpler customer-facing entrypoint, see [product builds](../products/README.md).
 The commands below expose advanced hardware selections and overlay packaging.
 
-For familiar `mainboard` and `cyber_launch` commands, configure
-`WHEELOS_RUNTIME_PRODUCT=hardware` once in `.env.global` before creating the
-container. Build the selected runtime explicitly; commands then prepare their
-own runtime environment without changing the build shell. Installed/extracted
-layouts provide `bin/setup.bash` for one-time command PATH activation.
-The matched runtime includes `mainboard`, `cyber_launch`, `cyber_recorder` and
-`cyber_monitor`. Recorder/monitor wrappers preserve the caller's working
-directory, so relative recording/configuration paths retain their original
-meaning; recordings must target a writable data directory. Monitor requires a
-TTY and installed target terminfo/ncurses; an unset `TERM` defaults to
-`xterm-256color`. Graceful recording shutdown uses SIGINT.
-See [runtime command contracts](../../ad_agents/context/framework/build/modular-runtime-command-contract.md).
-
-Run inside the managed development container as the mapped non-root user:
+Build a profile inside the managed development container as the mapped user:
 
 ```bash
-python3 scripts/bzlmod.py dev build --config=cpu --config=opt \
-  --config=hw_x86_devkit //tools/hardware:hardware
-python3 scripts/bzlmod.py dev test --config=cpu --config=opt \
-  --config=hw_x86_devkit //tools/hardware:tests
+bazelisk build --config=dev --config=hw_x86_devkit //tools/hardware:runtime
+bazelisk test --config=dev --config=hw_x86_devkit //tools/hardware:runtime_manifest_test
 ```
+
+Building and the manifest test do not start devices or Cyber processes.
 
 The `pkgs/hardware` Git checkout contains independent Bzlmod roots:
 `camera/`, `camera_gst/`, `canbus/`, `vehicle/`, `lidar/`, `radar/`, `gnss/`,
@@ -77,110 +64,56 @@ by the hardware root. A selected vehicle cannot use `canbus=none`.
 If a local rc still sets `--define=vehicle=devkit`, explicitly change that
 define too when choosing another vehicle or `none`; it is not silently ignored.
 
-## Source development: no archive required
+## Runtime composition and delivery
 
-The `hardware` root builds an explicit runtime directory, not `pkg_tar`.
-It does not scan or install the contents of `bazel-bin`.
-Run a reviewed DAG with its matching mainboard and library environment:
+The profile composes separate Core `runtime_module` contributions. Product
+owners must use the exported selector, rather than adding the old metadata-only
+`//tools/hardware/runtime:hardware` target alone:
 
-```bash
-bash apollo.sh run hardware --config=hw_x86_devkit \
-  -- --dag dag/hardware/camera/camera.dag
+```starlark
+load("//tools/hardware:runtime.bzl", "selected_hardware_modules")
+load("@core//runtime:runtime.bzl", "runtime_product")
+
+runtime_product(
+    name = "robot",
+    modules = selected_hardware_modules() + [
+        "@wheelos_common//modules/common/util:proj",
+    ],
+)
 ```
 
-This example opens cameras; use it only on an appropriately configured device.
-There is no implicit hardware startup. Supply an explicit reviewed `--dag` or
-`--launch`; build inventories are not process launch plans. Installed/extracted
-layouts use `bin/run --dag ...` or `bin/run --launch ...` without Bazel.
-The runtime needs Bash/Python 3 and target SDK libraries; explicit extra library
-paths use `WHEELOS_RUNTIME_LIBRARY_PATH`, not ambient `LD_LIBRARY_PATH`.
-To check ELF loading without initializing any sensor or vehicle component:
+PROJ is required when GNSS is selected; its contribution installs `assets/proj/`.
+The profile retains independent LiDAR selections and generates example GNSS and
+vehicle configurations. These are not discovered device settings: review ports,
+CAN, receiver parameters, projection, and calibration before any operation.
+The generated GNSS example intentionally omits `proj4_text`; the product must
+replace it with a site-specific metric projection before GNSS initialization.
+Global flags belong to the product; hardware flag files no longer chain a
+checkout-relative global flagfile.
+The generated configurations are `conf/gnss/gnss_conf.pb.txt` and
+`conf/vehicle/canbus_conf.pb.txt`; their source examples are retained at
+`share/gnss/examples/gnss_conf.pb.txt` and
+`share/vehicle/examples/canbus_conf.pb.txt`.
 
-```bash
-python3 tools/hardware/runtime_smoke.py bazel-bin/tools/hardware/runtime
-```
+`//tools/hardware:runtime` assembles a runtime directory and
+`//tools/hardware:package` archives that same layout. Source
+`bazel-bin/tools/hardware/runtime/bin/setup.bash` before using its tools.
+Components are under `lib/`; configuration and DAGs are under their module
+namespaces (`conf/gnss/`, `dag/lidar/`, etc.). No runtime rule starts a device.
+The old `run`, `install_dir`, and `package_files` targets were removed with the
+old Core runtime API.
 
-The generated layout uses stable product paths, not external-repository names.
-DAG and launch references must already use software-root-relative paths;
-checkout-specific `/apollo/modules/` and `/apollo/bazel-bin/` references fail
-materialization. Other absolute paths (devices, recordings, calibration)
-remain explicit inputs.
-Do not pass an unmodified source-tree DAG to mainboard after extraction.
-The old Dreamview hardware mode paths likewise need a deployment-specific
-configuration; they are not validated by this loader-only check.
+A loader-only smoke check exists in `runtime_smoke.py`, but it starts
+mainboard and must run only in a separately authorized private IPC/network
+environment. Never run it in the shared development container.
 
-## Binary packaging: the same runtime layout
-
-The concise commands delegate to the same official targets:
-
-```bash
-bash apollo.sh install hardware --source=dev --config=hw_x86_devkit \
-  --destdir=/absolute/path/to/hardware-runtime
-bash apollo.sh package hardware --source=dev --config=hw_x86_devkit
-```
-
-Omitting `--source=dev` selects registry/release sources, currently blocked by
-unpublished modules. It does not silently use local checkouts.
-
-```bash
-python3 scripts/bzlmod.py dev build --config=cpu --config=opt \
-  --config=hw_x86_devkit //tools/hardware:package
-```
-
-Only this explicit package request runs `pkg_tar`. Extraction yields the same
-runtime directory contents and `bin/mainboard` entrypoint; it does not
-recompile a second variant or perform an implicit host installation.
-For a published product, repeat through the registry/release mode with immutable
-module versions and no source overrides.
-
-The old `:install` label has been removed. Use `:package` for the archive
-(still named `install.tar.gz`) or the official directory installer explicitly:
-
-```bash
-python3 scripts/bzlmod.py dev run --config=cpu --config=opt \
-  --config=hw_x86_devkit //tools/hardware:install_dir \
-  -- --destdir /absolute/path/to/hardware-runtime
-```
-
-`pkg_install` consumes standard package providers from `:package_files`. A small
-shared mapping action splits the runtime into root-directory outputs and
-restores declared executable/data modes (`0755`/`0644`) before official
-install/archive rules consume them. This action runs only for installation or
-packaging, not source runtime builds.
-Building the installer only builds its executable; filesystem installation happens
-only when it is run. Module SDK consumers now use direct official
-`pkg_files`/`pkg_filegroup` mappings and `install_dir` targets. There is no
-legacy installation API or compatibility provider.
-
-`apollo.sh release hardware` uses the same official installer through the pinned
-development Bzlmod wrapper. Its `--list` option lists declared package mappings;
-directory outputs are listed as directories, not recursively expanded files.
-
-## Outputs and limits
-
-- `bazel-bin/tools/hardware/manifest.json`: resolved choices and component list.
-- `bazel-bin/tools/hardware/runtime/`: mainboard, selected plugin binaries,
-  declared shared-library runfiles, root-relative runtime resources, generated
-  example configs, and `share/hardware/manifest.json`.
-- `bazel-bin/tools/hardware/install.tar.gz`: selected component binaries under
-  `lib/components/hardware/`, resources under `conf/`, `dag/`, `launch/`, and
-  `share/`, plus the matching mainboard and library runfiles.
-- This is a matched **hardware runtime**, not a full autonomous-driving product.
-  The target still needs compatible OS/SDK libraries and device/calibration
-  resources. Undeclared system-library dependencies are not discovered by
-  scanning the build machine. This archive cannot upgrade an arbitrary older
-  runtime or establish ABI compatibility across separate builds.
-- Generated GNSS/vehicle configs match the selected parser/brand but are
-  **examples**, not discovered hardware settings. Vehicle examples start in
-  manual mode. Review ports, CAN interface, receiver parameters, projection,
-  calibration, and external assets before any hardware operation.
-- Generic brand runtime filegroups contain example DAGs; optional external
-  calibration/map resources are not automatically downloaded.
-- Velodyne's existing example DAG references its driver, parser, compensator,
-  and fusion components, so that selection includes all four. Splitting this
-  legacy runtime DAG into optional capabilities is a later migration.
-- camera_gst is not an Image-message replacement for camera; consumers must
-  support its GPU-frame/RTP interface.
+Individual LiDAR brands share the `lidar` namespace, and radar brands share
+`radar`. Do not put two individual contributions in the same product; use the
+aggregate LiDAR or radar contribution. LiDAR example assets are installed in
+`assets/lidar/`; some example configurations still name external, unavailable
+calibrations and must be replaced with device-specific inputs.
+`launch/camera/camera_and_video.launch` additionally requires the product to
+select `@hardware.video//:video`.
 
 ## Validation and timing
 

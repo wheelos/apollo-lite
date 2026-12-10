@@ -27,23 +27,28 @@ description: Assemble source-built modules into one Cyber runtime with shared to
 - Module selection/configuration must be explicit. Installation never starts
   devices. Recorder/monitor retain caller-relative data paths; recordings and
   logs are outside the installation.
+- Source-built and delivered products use the same interface: source the
+  product's `bin/setup.bash`, then run Core tools or module executables.
+- Modules own their default configuration, DAGs, launches and assets. The
+  product may explicitly replace configuration, DAG or launch files; writable
+  state and deployment-specific data must be supplied outside the runtime.
 
 ## Implementation procedure
 
 1. Read the
    [Core runtime contract](../../../pkgs/core/runtime/README.md), public
-   `pkgs/core/runtime` rules, hardware compatibility exports, module targets
+   `pkgs/core/runtime` rules, module targets
    and relevant configuration.
 2. Declare module contributions with core's `runtime_module`/`RuntimeModuleInfo`:
    `name` (used directly as the module namespace), components, executables,
-   `confs`/`dags`/`launches`, explicit `files` mappings, and `resources`. Infra
-   repositories export their `products/*:<module_name>` targets.
-3. Compose those contributions in a final Bzlmod integration root, such as
-   `tools/system`, adding core tools/config exactly once. Reject module-owned
-   middleware/tool destinations and conflicts. The common runtime namespace is
-   `conf/`, `dag/`, `launch/`, `share/`, `lib/components/`, and core-owned `bin/`;
-   never derive deployment paths from repository names or Bazel output roots.
-4. Reuse core's runtime layout, wrappers, runfiles and rules_pkg delivery.
+   `confs`/`dags`/`launches`, `assets` and explicit `files` mappings.
+3. Compose those contributions with `runtime_product` in a final Bzlmod
+   integration root, adding Core tools/config exactly once. Components use
+   `lib/`, module executables use `bin/<module>/`, and resources use
+   `conf/<module>/`, `dag/<module>/`, `launch/<module>/` and
+   `assets/<module>/`. Reject conflicting destinations and never derive
+   deployment paths from repository names or Bazel output roots.
+4. Reuse Core's runtime layout, runfiles and `runtime_archive` delivery.
    Keep source, archive and installed layouts equivalent and relocatable.
 5. Validate inside the managed container as the mapped non-root user. Use
    `--config=dev` for approved source-checkout validation; do not rewrite the

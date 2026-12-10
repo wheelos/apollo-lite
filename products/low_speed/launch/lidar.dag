@@ -1,5 +1,5 @@
 module_config {
-  module_library: "lib/components/sensors/libhesai_component.so"
+  module_library: "libhesai_component.so"
   components {
     class_name: "HesaiComponent"
     config {

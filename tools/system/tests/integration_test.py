@@ -3,6 +3,7 @@
 import fcntl
 import json
 import os
+import posixpath
 import pty
 import select
 import shutil
@@ -22,6 +23,46 @@ from python.runfiles import runfiles
 
 
 class SystemIntegration(unittest.TestCase):
+    def assert_shared_core(self, root, processes):
+        libraries = list((root / "lib").glob("*libcyber_Ucore.so"))
+        self.assertEqual(len(libraries), 1, libraries)
+        expected = libraries[0].resolve()
+        for process, executable in zip(
+            processes, ("mainboard", "mainboard", "cyber_recorder")
+        ):
+            expected_executable = (root / "bin" / executable).resolve()
+            members = []
+            for entry in Path("/proc").iterdir():
+                if not entry.name.isdigit():
+                    continue
+                try:
+                    if os.getpgid(int(entry.name)) == process.pid and Path(
+                        os.readlink(entry / "exe")
+                    ).resolve() == expected_executable:
+                        members.append(entry)
+                except (FileNotFoundError, ProcessLookupError):
+                    continue
+            self.assertEqual(len(members), 1, (executable, members))
+            mappings = set()
+            for line in (members[0] / "maps").read_text().splitlines():
+                fields = line.split(maxsplit=5)
+                if len(fields) == 6 and fields[5].endswith("libcyber_Ucore.so"):
+                    mappings.add(Path(fields[5]).resolve())
+            if executable == "mainboard":
+                self.assertEqual(mappings, {expected}, executable)
+            else:
+                self.assertTrue(mappings <= {expected}, executable)
+
+    def command(self, root, *arguments):
+        return [
+            "bash",
+            "-c",
+            'source "$1/bin/setup.bash" && shift && exec "$@"',
+            "bash",
+            str(root),
+            *map(str, arguments),
+        ]
+
     def stop(self, process):
         if process.poll() is None:
             process.send_signal(signal.SIGINT)
@@ -36,7 +77,7 @@ class SystemIntegration(unittest.TestCase):
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 180, 0, 0))
         process = subprocess.Popen(
-            [str(root / "bin/commands/cyber_monitor")],
+            self.command(root, root / "bin/cyber_monitor"),
             env=dict(environment, TERM="xterm", TERMINFO="/lib/terminfo"),
             stdin=slave,
             stdout=slave,
@@ -61,63 +102,52 @@ class SystemIntegration(unittest.TestCase):
             os.close(master)
             os.close(slave)
 
-    def test_source_archive_and_install_share_one_core(self):
+    def test_source_and_archive_share_one_core(self):
         resolver = runfiles.Create()
-        source, probe, archive, installer = [
+        source, probe, archive = [
             Path(resolver.Rlocation(argument)) for argument in sys.argv[1:]
         ]
-        for variant in ("source", "archive", "install"):
+        for variant in ("source", "archive"):
             with (
                 self.subTest(variant=variant),
-                tempfile.TemporaryDirectory() as temporary,
+                tempfile.TemporaryDirectory(dir=os.environ["TEST_TMPDIR"]) as temporary,
             ):
                 directory = Path(temporary)
                 original = directory / "original"
                 if variant == "source":
-                    shutil.copytree(source, original)
-                elif variant == "archive":
+                    shutil.copytree(
+                        source,
+                        original,
+                        symlinks=not (source / "bin/setup.bash").is_symlink(),
+                    )
+                else:
                     with tarfile.open(archive) as package:
                         for member in package.getmembers():
                             path = Path(member.name)
                             self.assertFalse(path.is_absolute() or ".." in path.parts)
-                            self.assertFalse(member.issym() or member.islnk())
+                            if member.issym() or member.islnk():
+                                link = member.linkname
+                                self.assertFalse(posixpath.isabs(link))
+                                base = (
+                                    posixpath.dirname(member.name)
+                                    if member.issym()
+                                    else ""
+                                )
+                                target = posixpath.normpath(posixpath.join(base, link))
+                                self.assertFalse(
+                                    target == ".." or target.startswith("../")
+                                )
                         package.extractall(original)
-                else:
-                    result = subprocess.run(
-                        [str(installer), "--destdir", str(original)],
-                        capture_output=True,
-                        text=True,
-                        timeout=30,
-                    )
-                    self.assertEqual(
-                        result.returncode, 0, result.stdout + result.stderr
-                    )
                 root = directory / "relocated system"
                 original.rename(root)
-                config_root = directory / "config"
-                vehicle_config = config_root / "conf/vehicle"
-                vehicle_config.mkdir(parents=True)
                 for name in ("canbus_conf.pb.txt", "vehicle_param.pb.txt"):
-                    shutil.copy2(
-                        root / "conf/vehicle" / name,
-                        vehicle_config / name,
-                    )
-                manifest = json.loads((root / "conf/runtime.json").read_text())
-                self.assertEqual(manifest["modules"], ["vehicle", "sensors"])
-                self.assertEqual(
-                    manifest["required_configs"],
-                    [
-                        "conf/vehicle/canbus_conf.pb.txt",
-                        "conf/vehicle/vehicle_param.pb.txt",
-                    ],
-                )
-                model = root / "models/example/model.engine"
+                    self.assertTrue((root / "conf/vehicle" / name).is_file())
+                model = root / "assets/models/example/model.engine"
                 self.assertEqual(model.read_bytes(), b"model fixture\n")
                 if variant != "source":
                     self.assertEqual(model.stat().st_mode & 0o777, 0o644)
                 for tool in ("mainboard", "cyber_recorder", "cyber_monitor"):
                     self.assertTrue((root / "bin" / tool).is_file())
-                    self.assertTrue((root / "bin/commands" / tool).is_file())
                 identity = uuid.uuid4().hex[:12]
                 chassis_topic = f"/system/test/{identity}/chassis"
                 image_topic = f"/system/test/{identity}/image"
@@ -129,13 +159,23 @@ class SystemIntegration(unittest.TestCase):
                         f"--control_command_topic=/system/test/{identity}"
                         "/unused_control\n"
                     )
-                environment = dict(
-                    os.environ,
+                environment = dict(os.environ)
+                for key in (
+                    "WHEELOS_RUNTIME_ROOT",
+                    "APOLLO_ROOT_DIR",
+                    "CYBER_PATH",
+                    "LD_LIBRARY_PATH",
+                    "PYTHONPATH",
+                    "RUNFILES_DIR",
+                    "RUNFILES_MANIFEST_FILE",
+                ):
+                    environment.pop(key, None)
+                environment.update(
                     CYBER_DOMAIN_ID=str(180 + int(identity[:4], 16) % 40),
                     CYBER_IP="127.0.0.1",
                     GLOG_logtostderr="1",
-                    SENSOR_INFRA_TEST_TOPIC=image_topic,
-                    WHEELOS_CONFIG_ROOT=str(config_root),
+                    SYSTEM_TEST_SENSOR_TOPIC=image_topic,
+                    TMPDIR=str(directory),
                 )
                 processes = []
                 logs = []
@@ -167,7 +207,9 @@ class SystemIntegration(unittest.TestCase):
                         with log.open("w") as output:
                             processes.append(
                                 subprocess.Popen(
-                                    [str(root / "bin/commands" / tool), *arguments],
+                                    self.command(
+                                        root, root / "bin" / tool, *arguments
+                                    ),
                                     cwd=directory,
                                     env=environment,
                                     stdout=output,
@@ -179,6 +221,7 @@ class SystemIntegration(unittest.TestCase):
                     time.sleep(0.5)
                     for process, log in zip(processes, logs):
                         self.assertIsNone(process.poll(), log.read_text()[-8000:])
+                    self.assert_shared_core(root, processes)
                     # Stopping one launch must not stop the other module or recorder.
                     self.stop(processes[0])
                     self.assertEqual(
@@ -194,8 +237,10 @@ class SystemIntegration(unittest.TestCase):
                     records = list(directory.glob("shared.record*"))
                     self.assertEqual(len(records), 1, logs[2].read_text()[-8000:])
                     verified = subprocess.run(
-                        [str(probe), str(records[0]), chassis_topic, image_topic],
-                        env=dict(environment, LD_LIBRARY_PATH=str(root / "lib")),
+                        self.command(
+                            root, probe, records[0], chassis_topic, image_topic
+                        ),
+                        env=environment,
                         capture_output=True,
                         text=True,
                         timeout=15,

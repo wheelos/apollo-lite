@@ -1,0 +1,12 @@
+vehicle_parameter {
+  brand: DKIT
+  max_enable_fail_attempt: 5
+  driving_mode: COMPLETE_MANUAL
+}
+can_card_parameter {
+  brand: FAKE_CAN
+  channel_id: CHANNEL_ID_ZERO
+}
+enable_debug_mode: false
+enable_receiver_log: false
+enable_sender_log: false
