@@ -7,6 +7,7 @@
 startup --batch_cpu_scheduling
 startup --host_jvm_args="-XX:-UseParallelGC"
 startup --host_jvm_args="-Xmx2G"
+startup --host_jvm_args="-Djava.net.preferIPv4Stack=true"
 
 # +------------------------------------------------------------+
 # | Common Options                                             |

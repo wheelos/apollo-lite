@@ -1,0 +1,4 @@
+services:
+  dev:
+    ports:
+      - "${WHEELOS_DREAMVIEW_PORT}:8888"

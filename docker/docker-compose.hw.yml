@@ -1,0 +1,13 @@
+services:
+  dev:
+    network_mode: host
+    privileged: true
+    pid: host
+    environment:
+      DISPLAY: "${DISPLAY:-}"
+    volumes:
+      - /dev:/dev
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /lib/modules:/lib/modules:ro
+      - /usr/src:/usr/src:ro
+      - /media:/media

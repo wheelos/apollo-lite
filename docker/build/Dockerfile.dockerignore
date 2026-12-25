@@ -1,0 +1,5 @@
+*
+!docker/build/Dockerfile
+!docker/build/rcfiles/sources.list.*
+!docker/build/rcfiles/nvidia-jetson-common-r36.4-main.list
+!docker/entrypoint.sh

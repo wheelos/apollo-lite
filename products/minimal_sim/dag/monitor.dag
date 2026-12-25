@@ -1,0 +1,11 @@
+module_config {
+  module_library: "libmonitor.so"
+  timer_components {
+    class_name: "Monitor"
+    config {
+      name: "monitor"
+      flag_file_path: "conf/monitor/monitor.conf"
+      interval: 100
+    }
+  }
+}

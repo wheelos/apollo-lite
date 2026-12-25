@@ -1,0 +1,7 @@
+# Minimal simulation product-wide flags. Logs and recordings remain outside
+# the runtime directory and are controlled by the caller environment.
+--vehicle_config_path=conf/vehicles/default/vehicle_param.pb.txt
+--vehicle_model_config_filename=conf/vehicles/default/vehicle_model_config.pb.txt
+--use_navigation_mode=false
+--use_sim_time=true
+--use_cyber_time=true

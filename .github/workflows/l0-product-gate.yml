@@ -1,0 +1,42 @@
+name: L0 Product Gate
+
+on:
+  pull_request:
+    paths:
+      - "MODULE.bazel"
+      - ".bazelrc*"
+      - "wheelos.repos"
+      - "products/minimal_sim/**"
+      - "scripts/ci/check_l0_boundaries.py"
+  workflow_dispatch:
+
+jobs:
+  boundary-check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import nested repos from wheelos.repos
+        run: |
+          pip install vcstool
+          mkdir -p pkgs
+          vcs import pkgs < wheelos.repos
+      - name: Check L0 boundaries and version drift
+        run: python3 scripts/ci/check_l0_boundaries.py --require-repos
+
+  minimal-sim-gate:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import nested repos from wheelos.repos
+        run: |
+          pip install vcstool
+          mkdir -p pkgs
+          vcs import pkgs < wheelos.repos
+      - name: Run safety unit tests and minimal_sim contract test
+        run: |
+          bazelisk test --config=dev --config=cpu --test_output=errors \
+            //products/minimal_sim:minimal_sim_contract_test \
+            @wheelos_safety//modules/guardian:guardian_arbiter_test \
+            @wheelos_safety//modules/collision_guardian:risk_filter_test \
+            @wheelos_safety//modules/collision_guardian:occupancy_detector_test \
+            @wheelos_safety//modules/monitor/common:recurrent_runner_test

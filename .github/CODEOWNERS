@@ -1,0 +1,7 @@
+# Minimal ownership boundary for the integration root.
+/MODULE.bazel @wheelos/platform-owners
+/.bazelrc* @wheelos/platform-owners
+/wheelos.repos @wheelos/platform-owners
+/.github/ @wheelos/platform-owners
+/products/ @wheelos/platform-owners
+/scripts/ci/ @wheelos/platform-owners

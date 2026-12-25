@@ -1,0 +1,37 @@
+<cyber>
+  <module>
+    <name>static_transform</name>
+    <dag_conf>dag/transform/static_transform.dag</dag_conf>
+    <process_name>static_transform</process_name>
+  </module>
+  <module>
+    <name>rtk_localization</name>
+    <dag_conf>dag/rtk_localization/rtk_localization.dag</dag_conf>
+    <process_name>rtk_localization</process_name>
+  </module>
+  <module>
+    <name>collision_guardian</name>
+    <dag_conf>dag/collision_guardian/collision_guardian.dag</dag_conf>
+    <process_name>collision_guardian</process_name>
+  </module>
+  <module>
+    <name>monitor</name>
+    <dag_conf>dag/monitor/monitor.dag</dag_conf>
+    <process_name>monitor</process_name>
+  </module>
+  <module>
+    <name>guardian</name>
+    <dag_conf>dag/guardian/guardian.dag</dag_conf>
+    <process_name>guardian</process_name>
+  </module>
+  <module>
+    <name>control</name>
+    <dag_conf>dag/control/control.dag</dag_conf>
+    <process_name>control</process_name>
+  </module>
+  <module>
+    <name>simulation</name>
+    <dag_conf>dag/simulation/simulation.dag</dag_conf>
+    <process_name>simulation</process_name>
+  </module>
+</cyber>

@@ -1,0 +1,4 @@
+services:
+  dev:
+    volumes:
+      - /tmp/argus_socket:/tmp/argus_socket
