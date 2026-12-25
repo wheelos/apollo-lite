@@ -54,15 +54,16 @@ Apollo-Lite 是低速自动驾驶系统的产品集成根仓库。它通过 Bzlm
 - GPU 流程建议使用 NVIDIA Turing 或更新架构；
 - 使用本地源码覆盖时，需要按 [`wheelos.repos`](wheelos.repos) 准备外部仓库。
 
-准备宿主机并进入开发容器：
+进入容器，编译并启动最小仿真闭环产品：
 
 ```bash
-sudo bash docker/setup_host/setup_host.sh
-whl start dev
-whl enter dev
+bash docker/enter_container.sh
+bazelisk build --config=dev --config=cpu //products/minimal_sim:minimal_sim
+source bazel-bin/products/minimal_sim/minimal_sim/bin/setup.bash
+cyber_launch start launch/minimal_sim/minimal_sim.launch
 ```
 
-先预览低速产品构建清单，确认配置和模块后再编译：
+如需硬件版低速产品清单，先预览再编译：
 
 ```bash
 bash apollo.sh profiles

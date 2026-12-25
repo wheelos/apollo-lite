@@ -1,4 +1,3 @@
-load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files", "strip_prefix")
 
 package(default_visibility = ["//visibility:public"])
@@ -22,10 +21,4 @@ pkg_files(
     attributes = pkg_attributes(mode = "0644"),
     prefix = "conf",
     strip_prefix = strip_prefix.from_pkg(),
-)
-
-pkg_install(
-    name = "install_dir",
-    srcs = [":package_files"],
-    tags = ["manual"],
 )

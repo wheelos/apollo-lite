@@ -10,7 +10,6 @@ pkg_files(
     srcs = [
         ":apollo_base",
         ":bootstrap",
-        ":docker_utils",
         ":recorder",
         ":tools",
     ],
@@ -59,13 +58,6 @@ filegroup(
     name = "recorder",
     srcs = [
         "recording_launcher.py",
-    ],
-)
-
-filegroup(
-    name = "docker_utils",
-    srcs = [
-        ":docker_start_user.sh",
     ],
 )
 

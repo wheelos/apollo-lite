@@ -11,12 +11,9 @@ authority remain in
 Run local checks in the managed container as the mapped user:
 
 ```bash
-bash docker/scripts/whl.sh exec dev -- python3 scripts/agents/check.py \
-  --context-root /apollo/ad_agents/context
-bash docker/scripts/whl.sh exec dev -- python3 scripts/agents/runtime.py \
-  preflight --expected-uid "$(id -u)" --tool bazel
-bash docker/scripts/whl.sh exec dev -- python3 -m unittest discover \
-  -s scripts/agents/tests -v
+bash docker/enter_container.sh -lc 'python3 scripts/agents/check.py --context-root /workspace/ad_agents/context'
+bash docker/enter_container.sh -lc 'python3 scripts/agents/runtime.py preflight --expected-uid "$(id -u)" --tool bazel'
+bash docker/enter_container.sh -lc 'python3 -m unittest discover -s scripts/agents/tests -v'
 ```
 
 `check.py` checks discoverable skills, required scalar metadata, entrypoint/index

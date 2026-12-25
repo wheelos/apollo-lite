@@ -56,15 +56,16 @@ Prerequisites:
 - a local checkout of the repositories declared in [`wheelos.repos`](wheelos.repos)
   when using local source overrides.
 
-Prepare the host, start the container and enter it:
+Enter the container, build the minimal simulation product, and launch it:
 
 ```bash
-sudo bash docker/setup_host/setup_host.sh
-whl start dev
-whl enter dev
+bash docker/enter_container.sh
+bazelisk build --config=dev --config=cpu //products/minimal_sim:minimal_sim
+source bazel-bin/products/minimal_sim/minimal_sim/bin/setup.bash
+cyber_launch start launch/minimal_sim/minimal_sim.launch
 ```
 
-Preview a low-speed build inventory before compiling:
+For the hardware-backed low-speed inventory, preview before compiling:
 
 ```bash
 bash apollo.sh profiles

@@ -26,12 +26,10 @@ TimeoutStartSec=120s
 TimeoutStopSec=60s
 
 # --- Commands ---
-# We delegate the complexity of architecture detection and env generation to the 'whl' script.
-# The 'start' command in 'whl' script handles 'docker compose up -d'.
-ExecStart=/bin/bash __APOLLO_ROOT_DIR__/docker/scripts/whl.sh start prod
+# Start/stop a pinned runtime container directly with docker compose.
+ExecStart=/usr/bin/docker compose -f __APOLLO_ROOT_DIR__/docker/docker-compose.yml -f __APOLLO_ROOT_DIR__/docker/docker-compose.hw.yml up -d --no-build --pull never dev
 
-# Stop preserves the container so a later start can reuse it.
-ExecStop=/bin/bash __APOLLO_ROOT_DIR__/docker/scripts/whl.sh stop prod
+ExecStop=/usr/bin/docker compose -f __APOLLO_ROOT_DIR__/docker/docker-compose.yml -f __APOLLO_ROOT_DIR__/docker/docker-compose.hw.yml stop dev
 
 [Install]
 WantedBy=multi-user.target

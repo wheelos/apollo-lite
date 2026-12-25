@@ -75,7 +75,7 @@ implements these specifications; other tools must supply their own adapter.
 
 ## Environment
 
-Enter the development environment: `bash docker/scripts/whl.sh enter dev`.
+Enter the development environment: `bash docker/enter_container.sh`.
 Build and lint commands belong to their matching skills; host setup and
 container lifecycle commands are in
 `ad_agents/context/framework/build/build-and-test-command-registry.md`.

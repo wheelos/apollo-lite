@@ -43,7 +43,7 @@ TEST(OdomLocalMapPlanningContractTest,
   // Stationary IMU + Wheel warmup -> ZUPT locks initial epoch cleanly.
   for (int i = 1; i <= 20; ++i) {
     const int64_t t_ns = t0_ns + i * 10'000'000LL;
-    fast_lio2::WheelSample w;
+    WheelSample w;
     w.measurement_time_unix_ns = t_ns;
     w.sequence = static_cast<uint64_t>(i);
     w.speed_mps = 0.0;
@@ -53,20 +53,20 @@ TEST(OdomLocalMapPlanningContractTest,
     w.valid = true;
     ASSERT_TRUE(estimator.AddWheel(w, &error)) << error;
 
-    fast_lio2::FastLioImuSample imu;
+    OdomImuSample imu;
     imu.measurement_time_unix_ns = t_ns;
     imu.sequence = static_cast<uint64_t>(i);
     imu.linear_acceleration = Eigen::Vector3d(0.0, 0.0, 9.81);
-    fast_lio2::L1OdomEstimate l1;
+    OdomEstimatorOutput l1;
     ASSERT_TRUE(estimator.AddImu(imu, &l1, &error)) << error;
-    if (l1.initialized) {
-      ASSERT_TRUE(buffer.AddL1Estimate(l1, Eigen::Isometry3d::Identity(),
+    if (l1.state.initialized) {
+      ASSERT_TRUE(buffer.AddL1Estimate(l1.state, Eigen::Isometry3d::Identity(),
                                        session, generation, true,
                                        &initial_sample, &error))
           << error;
-      client.IngestState(EncodeLocalOdometryState(initial_sample, "odom_2d",
-                                                  "base_link", "unix", t_ns,
-                                                  t_ns, 200'000'000LL));
+      client.IngestState(EncodeLocalOdometryState(
+          initial_sample, "odom", "odom_2d", "base_link", "unix", t_ns, t_ns,
+          200'000'000LL));
     }
   }
   ASSERT_TRUE(estimator.initialized());
@@ -118,7 +118,7 @@ TEST(OdomLocalMapPlanningContractTest,
     const int64_t t_ns = t0_ns + i * 10'000'000LL;
     const double t_move = static_cast<double>(i - 20) * 0.01;
     const double speed = 2.0 * t_move;
-    fast_lio2::WheelSample w;
+    WheelSample w;
     w.measurement_time_unix_ns = t_ns;
     w.sequence = static_cast<uint64_t>(i);
     w.speed_mps = speed;
@@ -126,19 +126,21 @@ TEST(OdomLocalMapPlanningContractTest,
     w.valid = true;
     ASSERT_TRUE(estimator.AddWheel(w, &error)) << error;
 
-    fast_lio2::FastLioImuSample imu;
+    OdomImuSample imu;
     imu.measurement_time_unix_ns = t_ns;
     imu.sequence = static_cast<uint64_t>(i);
     imu.linear_acceleration = Eigen::Vector3d(2.0, 0.0, 9.81);
-    fast_lio2::L1OdomEstimate l1;
+    OdomEstimatorOutput l1;
     ASSERT_TRUE(estimator.AddImu(imu, &l1, &error)) << error;
 
     OdomSample sample;
-    ASSERT_TRUE(buffer.AddL1Estimate(l1, Eigen::Isometry3d::Identity(), session,
-                                     generation, true, &sample, &error))
+    ASSERT_TRUE(buffer.AddL1Estimate(l1.state, Eigen::Isometry3d::Identity(),
+                                     session, generation, true, &sample,
+                                     &error))
         << error;
-    latest_wire = EncodeLocalOdometryState(sample, "odom_2d", "base_link",
-                                           "unix", t_ns, t_ns, 200'000'000LL);
+    latest_wire =
+        EncodeLocalOdometryState(sample, "odom", "odom_2d", "base_link", "unix",
+                                 t_ns, t_ns, 200'000'000LL);
     client.IngestState(latest_wire);
 
     ASSERT_TRUE((ToWorldModelSceneSource<world_model::SceneSource,
