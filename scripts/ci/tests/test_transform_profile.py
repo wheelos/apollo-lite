@@ -61,7 +61,7 @@ class OfficialInstallerTest(unittest.TestCase):
                 (installed / vehicle).read_bytes(),
                 (
                     WORKSPACE
-                    / "products/low_speed/conf/vehicles/default/vehicle_param.pb.txt"
+                    / "configs/platforms/default/vehicle_param.pb.txt"
                 ).read_bytes(),
             )
 

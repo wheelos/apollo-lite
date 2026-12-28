@@ -1,10 +1,10 @@
-load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files", "strip_prefix")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_filegroup", "pkg_files", "strip_prefix")
 
 package(default_visibility = ["//visibility:public"])
 
-filegroup(
+alias(
     name = "vehicle_config_data",
-    srcs = ["vehicles/default/vehicle_param.pb.txt"],
+    actual = "//configs/platforms/default:vehicle_param",
 )
 
 filegroup(
@@ -13,12 +13,24 @@ filegroup(
 )
 
 pkg_files(
-    name = "package_files",
-    srcs = [
-        ":global_flagfile",
-        ":vehicle_config_data",
-    ],
+    name = "global_flagfile_files",
+    srcs = [":global_flagfile"],
     attributes = pkg_attributes(mode = "0644"),
     prefix = "conf",
     strip_prefix = strip_prefix.from_pkg(),
+)
+
+pkg_files(
+    name = "vehicle_config_files",
+    srcs = ["//configs/platforms/default:vehicle_param"],
+    attributes = pkg_attributes(mode = "0644"),
+    prefix = "conf/vehicles/default",
+)
+
+pkg_filegroup(
+    name = "package_files",
+    srcs = [
+        ":global_flagfile_files",
+        ":vehicle_config_files",
+    ],
 )

@@ -2,8 +2,9 @@
 
 This directory owns low-speed product-wide runtime defaults, separate from
 component packages and shared Common libraries. `global_flagfile.txt` selects
-the default vehicle template in `vehicles/default/vehicle_param.pb.txt`. The
-template retains
+the default vehicle template sourced from
+`configs/platforms/default/vehicle_param.pb.txt` (installed to
+`conf/vehicles/default/vehicle_param.pb.txt`). The template retains
 the previous vehicle parameters; it is not acceptance of a particular vehicle.
 
 Run source commands from the workspace root. Installed runtimes preserve the

@@ -113,7 +113,7 @@ runtime_product(
     }) | select({
         ":with_prediction": {
             "//products/low_speed/conf:global_flagfile": "conf/global_flagfile.txt",
-            "//products/low_speed/conf:vehicle_config_data": "conf/vehicles/default/vehicle_param.pb.txt",
+            "//configs/platforms/default:vehicle_param": "conf/vehicles/default/vehicle_param.pb.txt",
             "@wheelos_common//modules/common/vehicle_model:vehicle_model_config_data": "conf/vehicles/default/vehicle_model_config.pb.txt",
             ":prediction_engine": "assets/prediction/models/prediction/hivt64.engine",
             ":prediction_models": "assets/prediction/models/",

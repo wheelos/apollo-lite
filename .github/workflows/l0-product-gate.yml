@@ -6,6 +6,7 @@ on:
       - "MODULE.bazel"
       - ".bazelrc*"
       - "wheelos.repos"
+      - "configs/**"
       - "products/minimal_sim/**"
       - "scripts/ci/check_l0_boundaries.py"
   workflow_dispatch:

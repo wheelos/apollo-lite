@@ -27,7 +27,7 @@ readers to the canonical location.
 
 - [Low-speed product configuration](../products/low_speed/conf/README.md)
 - [Global runtime flags](../products/low_speed/conf/global_flagfile.txt)
-- [Vehicle parameter template](../products/low_speed/conf/vehicles/default/vehicle_param.pb.txt)
+- [Vehicle parameter template](../configs/platforms/default/vehicle_param.pb.txt)
 - [Low-speed runtime products](../products/low_speed/BUILD)
 
 ## Tools

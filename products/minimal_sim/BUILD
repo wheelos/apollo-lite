@@ -10,7 +10,7 @@ PRODUCT_FILES = {
     "conf/simulation.conf": "conf/simulation/simulation.conf",
     "dag/monitor.dag": "dag/monitor/monitor.dag",
     "launch/minimal_sim.launch": "launch/minimal_sim/minimal_sim.launch",
-    "//products/low_speed/conf:vehicle_config_data": "conf/vehicles/default/vehicle_param.pb.txt",
+    "//configs/platforms/default:vehicle_param": "conf/vehicles/default/vehicle_param.pb.txt",
     "@wheelos_common//modules/common/vehicle_model:vehicle_model_config_data": "conf/vehicles/default/vehicle_model_config.pb.txt",
 }
 
@@ -18,7 +18,6 @@ MINIMAL_SIM_MODULES = [
     "@wheelos_common//modules/common/util:proj",
     "@wheelos_control//modules/control",
     "@wheelos_localization//modules/rtk_localization",
-    "@wheelos_map//modules/map:runtime_module",
     "@wheelos_safety//modules/collision_guardian",
     "@wheelos_safety//modules/guardian",
     "@wheelos_safety//modules/monitor",

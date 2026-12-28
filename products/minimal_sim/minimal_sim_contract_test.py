@@ -92,7 +92,18 @@ class MinimalSimContractTest(unittest.TestCase):
         self.assertIn("estop_latch_enable: true", guard_conf)
 
         global_flags = (self.root / "conf/global_flagfile.txt").read_text()
+        self.assertIn("--use_sim_time=true", global_flags)
+        self.assertIn("--use_cyber_time=true", global_flags)
         self.assertNotIn("/apollo/", global_flags)
+
+        self.assertTrue(
+            (self.root / "conf/vehicles/default/vehicle_param.pb.txt").is_file(),
+            "missing default vehicle_param.pb.txt",
+        )
+        self.assertTrue(
+            (self.root / "conf/vehicles/default/vehicle_model_config.pb.txt").is_file(),
+            "missing default vehicle_model_config.pb.txt",
+        )
 
         forbidden_suffixes = (".record", ".onnx", ".engine", ".trt", ".log")
         for path in self.root.rglob("*"):

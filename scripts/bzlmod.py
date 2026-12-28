@@ -24,9 +24,13 @@ def snapshot(root):
     checkouts = [root]
     packages = root / "pkgs"
     if packages.is_dir():
-        checkouts.extend(
-            path for path in sorted(packages.iterdir()) if (path / ".git").exists()
-        )
+        for path in sorted(packages.iterdir()):
+            if (path / ".git").exists():
+                checkouts.append(path)
+            elif path.is_dir():
+                checkouts.extend(
+                    child for child in sorted(path.iterdir()) if (child / ".git").exists()
+                )
     result = {}
     for path in checkouts:
         head = subprocess.run(
@@ -104,8 +108,15 @@ def main():
             parser.error("snapshot takes no Bazel arguments")
         print(json.dumps(snapshot(ROOT), indent=2))
         return 0
-    if os.geteuid() == 0 or not Path("/.dockerenv").exists():
-        parser.error("Run through whl exec dev as the mapped non-root user.")
+    if os.geteuid() == 0:
+        parser.error("Run as a non-root user.")
+    if not Path("/.dockerenv").exists():
+        print(
+            "Warning: running outside the managed container; ensure Bazel and "
+            "system libraries match the repository contract.",
+            flush=True,
+            file=sys.stderr,
+        )
     bazel = shutil.which("bazelisk") or shutil.which("bazel")
     if bazel is None:
         parser.error("Bazelisk or Bazel is required.")

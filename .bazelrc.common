@@ -14,13 +14,12 @@ startup --host_jvm_args="-Djava.net.preferIPv4Stack=true"
 # +------------------------------------------------------------+
 common --color=yes
 common --enable_bzlmod
-common --distdir=/apollo/.cache/distdir
 # Opt in to vendored external repositories for offline builds.
 common:vendor --vendor_dir=vendor
 
-# Keep shared Bazel caches independent of the current working directory.
-build --repository_cache=/apollo/.cache/bazel/repo_cache
-build --disk_cache=/apollo/.cache/bazel/disk_cache
+# Note: Bazel does not expand %workspace% in --distdir/--repository_cache/--disk_cache.
+# Configure machine/container cache paths in .bazelrc.user or via explicit flags
+# (for docker-compose, caches are mounted at /workspace/.cache/bazel/{repo_cache,disk_cache}).
 
 # +------------------------------------------------------------+
 # | Build Configurations                                       |
