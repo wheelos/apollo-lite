@@ -191,7 +191,7 @@ evidence; units/criteria missing from a metric report yield INCONCLUSIVE.
 Run the existing portable configuration checker in the managed container:
 
 ```bash
-bash docker/scripts/whl.sh exec dev -- python3 scripts/agents/check.py
+bash docker/enter_container.sh -c 'python3 scripts/agents/check.py'
 ```
 
 `node --test .github/extensions/autonomous-driving-workflows/runtime.test.mjs`

@@ -23,8 +23,8 @@ capture directory, and replaces itself with ``cyber_recorder record``.
 
 Run only inside an Apollo container:
 
-    python3 /apollo/scripts/recording_launcher.py \
-        --config /apollo/pkgs/hmi/modules/dreamview/conf/recording/runtime.yaml
+    python3 scripts/recording_launcher.py \
+        --config /path/to/recording/runtime.yaml
 
 The configuration is passed unchanged to ``cyber_recorder`` and owns channel
 selection and policy, including regex exclusions. The launcher creates:
@@ -126,8 +126,8 @@ def main():
 
     os.execv('/bin/bash', [
         'bash', '-lc',
-        'source /apollo/scripts/apollo_base.sh && '
-        'source /apollo/scripts/runtime_env.sh && '
+        '[[ -n "${WHEELOS_RUNTIME_ROOT:-}" && -f "${WHEELOS_RUNTIME_ROOT}/bin/setup.bash" ]] && '
+        'source "${WHEELOS_RUNTIME_ROOT}/bin/setup.bash"; '
         'exec cyber_recorder record --config "$1" --output "$2"',
         'recording_launcher', args.config, output_path,
     ])

@@ -53,14 +53,24 @@ build --cxxopt="-Werror=reorder"
 
 build --define=use_fast_cpp_protos=true
 
-# Versioned hardware, algorithm inventory, and product build configurations.
+# Versioned hardware and product build configurations.
 import %workspace%/tools/hardware/profiles.bazelrc
-import %workspace%/tools/modules/profiles.bazelrc
 import %workspace%/tools/products/profiles.bazelrc
 
 # Compilation mode; dev source overrides are separate in .bazelrc.dev.
 build:dbg -c dbg
 build:opt -c opt
+
+# Local disk cache (zero infra) and optional Bazel remote cache.
+# Provide the endpoint URL via .bazelrc.user or CLI:
+#   --config=remote_cache --remote_cache=https://cache.example.com
+build:disk_cache --disk_cache=~/.cache/bazel-disk-cache
+build:remote_cache --remote_upload_local_results=false
+build:remote_cache --remote_download_outputs=toplevel
+build:remote_cache --remote_timeout=60
+build:remote_cache --remote_retries=2
+build:remote_cache_write --config=remote_cache
+build:remote_cache_write --remote_upload_local_results=true
 
 # CPU / GPU Configuration
 build:cpu --verbose_failures
@@ -86,7 +96,7 @@ build:prof --linkopt=-lprofiler
 build:prof --cxxopt="-DENABLE_PERF=1"
 
 # Build Jetson Orin-only targets such as camera_gst.
-build:jetson_orin --platforms=//tools/platform:jetson_orin_platform
+build:jetson_orin --platforms=//tools/platforms:jetson_orin_platform
 
 # Opt in to C++20 for target C++ compilation.
 build:c++20 --cxxopt=-std=c++20

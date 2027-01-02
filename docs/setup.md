@@ -38,33 +38,47 @@ After successful setup, the readiness marker is:
 
 ## Container lifecycle
 
-The `whl` helper is the public container entrypoint:
+`docker/enter_container.sh` is the single container entrypoint (replacing the
+removed multi-file `docker/scripts/whl.sh` wrapper). It selects modes via
+`WHEELOS_MODE` (`cpu`, `test-cpu`, `hw-media`, `algo-gpu`, `orin`), maps the
+invoking non-root user UID/GID, and isolates project names per user and repo:
 
 ```bash
-whl start dev
-whl enter dev
-whl exec dev -- bash -lc 'python3 --version'
-whl stop dev
-whl rm dev
-whl pull dev
+bash docker/enter_container.sh start
+bash docker/enter_container.sh enter            # default when subcommand is omitted
+bash docker/enter_container.sh exec -- python3 --version
+bash docker/enter_container.sh status
+bash docker/enter_container.sh stop
+bash docker/enter_container.sh rm
+bash docker/enter_container.sh pull             # pull image; recreate with rm + start
+bash docker/enter_container.sh help
 ```
+
+Useful environment overrides:
+
+- `WHEELOS_MODE`: `cpu` (default), `test-cpu`, `hw-media`, `algo-gpu`, `orin`;
+- `WHEELOS_HW`: `0`/`1`/`true`/`false` (overrides mode default);
+- `WHEELOS_IMAGE`: custom image override;
+- `WHEELOS_CACHE_DIR`: absolute host cache root (default:
+  `${XDG_CACHE_HOME:-$HOME/.cache}/wheelos-apollo-lite`);
+- `WHEELOS_WORKSPACE_ROOT`: peer product checkout mounted at `/workspace`.
+  It defaults to the Apollo-Lite repository. Set it to the Agro or another
+  product repository root to run that product in the shared WheelOS container.
+- `GEOLOC`: `cn` (default) or `us`;
+- `WHL_PORT_OFFSET`: optional offset added to the Dreamview port.
 
 Useful semantics:
 
-- `start` uses an already available image and waits for initialization;
+- `start` uses an already available local image and waits for initialization;
 - `enter` starts the container when needed and opens a shell;
 - `stop` preserves the container;
-- `rm` removes the container and its Compose network but preserves bind-mounted
-  host data;
-- `pull` updates the configured image and recreates the matching container.
-
-Development and test modes use separate Compose projects and generated
-environment files. User overrides belong in the project-root `.env.global` with
-mode-scoped keys such as `DEV_USE_GPU` and `DEV_BAZEL_CACHE_DIR`.
+- `rm` removes the container and its Compose network while preserving
+  bind-mounted host data;
+- `pull` pulls the configured image without replacing a running container.
 
 ## Optional host-local Bazel remote cache
 
-On the Docker host, start the shared cache separately from `whl`:
+On the Docker host, start the shared cache separately from the container helper:
 
 ```bash
 bash scripts/start_bazel_remote.sh
@@ -89,9 +103,9 @@ settings with `--announce_rc`.
 
 ## System services
 
-`whl-container.service` manages only the production container.
-`whl-dreamview.service` is an optional application unit and depends on the
-container unit. Service start does not establish autonomous-driving readiness.
+Host systemd units (if installed by `setup_host`) manage container startup and
+optional UI services. Service start does not establish autonomous-driving
+readiness.
 
 Inspect service state with:
 
@@ -105,9 +119,12 @@ systemctl status whl-dreamview.service
 After entering the development container:
 
 ```bash
-bash apollo.sh profiles
-bash apollo.sh build --product=devkit-x86 --show
+python3 scripts/bzlmod.py dev test --config=product_minimal_sim \
+  //products/minimal_sim:minimal_sim_contract_test
+python3 scripts/bzlmod.py dev build --config=product_minimal_sim \
+  //products/minimal_sim:minimal_sim
 ```
 
-See the [runtime product contract](../pkgs/core/runtime/README.md) and the
+See the [build, release, and extension guide](build-release.md), the
+[runtime product contract](../pkgs/core/runtime/README.md), and the
 [documentation map](README.md) for runtime build and setup guidance.

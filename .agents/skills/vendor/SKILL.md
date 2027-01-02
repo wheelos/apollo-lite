@@ -32,10 +32,10 @@ network access.
 Run Bazel in the managed dev container as the mapped non-root user:
 
 ```bash
-bash docker/scripts/whl.sh enter
+bash docker/enter_container.sh
 ```
 
-From `/apollo`, vendor the complete external dependency graph:
+From `/workspace`, vendor the complete external dependency graph:
 
 ```bash
 bazel vendor --config=vendor
@@ -87,6 +87,6 @@ registry/config, and first error; do not keep undated task status in this skill.
 - `.bazelrc`
 - `MODULE.bazel`
 - `.gitignore`
-- `docker/scripts/whl.sh`
+- `docker/enter_container.sh`
 - [Bazel 7.6.1 Vendor Mode](https://bazel.build/versions/7.6.1/external/vendor)
 - [Bazel 7.6.1 Lockfile](https://bazel.build/versions/7.6.1/external/lockfile)

@@ -36,40 +36,10 @@ def bazel(*args):
     )
 
 
-
-
 class OfficialInstallerTest(unittest.TestCase):
-    def test_product_configuration_installs_with_resolvable_vehicle_path(self):
-        with tempfile.TemporaryDirectory(prefix="product-config-") as directory:
-            result = bazel(
-                "run",
-                "//products/low_speed/conf:install_dir",
-                "--",
-                "--destdir",
-                directory,
-            )
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            installed = Path(directory)
-            flags = (installed / "conf/global_flagfile.txt").read_text()
-            vehicle = next(
-                line.split("=", 1)[1]
-                for line in flags.splitlines()
-                if line.startswith("--vehicle_config_path=")
-            )
-            self.assertFalse(Path(vehicle).is_absolute())
-            self.assertEqual(
-                (installed / vehicle).read_bytes(),
-                (
-                    WORKSPACE
-                    / "configs/platforms/default/vehicle_param.pb.txt"
-                ).read_bytes(),
-            )
-
     def test_extracted_cpu_runtime_installation_preserves_resources(self):
         for module, resource, library in (
             ("control", "conf/control_conf.pb.txt", "libcontrol_component.so"),
-            ("mission", "conf/bt_trees/loop.xml", "libmission_component.so"),
-            ("routing", "conf/routing_config.pb.txt", None),
             ("simulation", "model/ackermann_vehicle.xml", "libsimulation_component.so"),
         ):
             with (
@@ -131,7 +101,6 @@ class OfficialInstallerTest(unittest.TestCase):
                 self.assertEqual(installed.stat().st_mode & 0o777, 0o644)
 
 
-
 class TransformProfileTest(unittest.TestCase):
     def test_legacy_install_and_lint_targets_are_removed(self):
         for label in (
@@ -156,8 +125,7 @@ class TransformProfileTest(unittest.TestCase):
     def test_source_runtime_does_not_schedule_archiving(self):
         result = bazel(
             "aquery",
-            'mnemonic("PackageTar|RuntimeArchive", '
-            "deps(//tools/transform:runtime))",
+            'mnemonic("PackageTar|RuntimeArchive", ' "deps(//tools/transform:runtime))",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "")

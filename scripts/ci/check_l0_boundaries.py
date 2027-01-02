@@ -59,7 +59,11 @@ FORBIDDEN_SOURCE_OVERRIDE_RE = re.compile(
 PRODUCT_REF_RE = re.compile(r"//products/([^/:]+)")
 APOLLO_PATH_RE = re.compile(r"/apollo/")
 DOMAIN_PREFIXES = ("wheelos_", "hardware.")
-LEGACY_APOLLO_PATH_ALLOWLIST = {"products/low_speed/conf/global_flagfile.txt"}
+LEGACY_APOLLO_PATH_ALLOWLIST: set[str] = set()
+TOOL_KIT_TRANSITIVE_OVERRIDES: set[str] = set()
+
+
+MINIMAL_SIM_DEPS = {"wheelos_control", "wheelos_localization"}
 
 
 def check_root(root: Path) -> tuple[list[str], list[str]]:
@@ -69,11 +73,21 @@ def check_root(root: Path) -> tuple[list[str], list[str]]:
     dev_rc_text = (root / ".bazelrc.dev").read_text(encoding="utf-8")
 
     if FORBIDDEN_SOURCE_OVERRIDE_RE.search(module_text):
-        errors.append("MODULE.bazel must not contain source overrides (use --config=dev).")
+        errors.append(
+            "MODULE.bazel must not contain source overrides (use --config=dev)."
+        )
 
     declared = {
-        name for name, _ in DEP_RE.findall(module_text) if name.startswith(DOMAIN_PREFIXES)
+        name
+        for name, _ in DEP_RE.findall(module_text)
+        if name.startswith(DOMAIN_PREFIXES)
     }
+    direct_l1_l2 = sorted((declared & L1_L2_MODULES) - MINIMAL_SIM_DEPS)
+    if direct_l1_l2:
+        errors.append(
+            "MODULE.bazel must not declare L1/L2 algorithm modules: "
+            f"{', '.join(direct_l1_l2)}"
+        )
     overridden = set(OVERRIDE_RE.findall(dev_rc_text))
     missing_overrides = sorted(declared - overridden)
     if missing_overrides:
@@ -81,20 +95,38 @@ def check_root(root: Path) -> tuple[list[str], list[str]]:
             f".bazelrc.dev missing overrides for: {', '.join(missing_overrides)}"
         )
     extra_overrides = sorted(overridden - declared)
-    if extra_overrides:
+    unexpected_overrides = sorted(set(extra_overrides) - TOOL_KIT_TRANSITIVE_OVERRIDES)
+    if unexpected_overrides:
+        errors.append(
+            ".bazelrc.dev has undeclared overrides outside tool_kit transitives: "
+            f"{', '.join(unexpected_overrides)}"
+        )
+    transitive_overrides = sorted(set(extra_overrides) & TOOL_KIT_TRANSITIVE_OVERRIDES)
+    if transitive_overrides:
         warnings.append(
-            f".bazelrc.dev has overrides not declared in MODULE.bazel: {', '.join(extra_overrides)}"
+            "Temporary tool_kit transitive overrides "
+            "(remove once upstream splits tool_kit): "
+            f"{', '.join(transitive_overrides)}"
         )
 
     products_dir = root / "products"
     if products_dir.is_dir():
         for build_file in sorted(products_dir.glob("*/BUILD")):
             own_product = build_file.parent.name
-            for ref in sorted(set(PRODUCT_REF_RE.findall(build_file.read_text(encoding="utf-8")))):
+            for ref in sorted(
+                set(PRODUCT_REF_RE.findall(build_file.read_text(encoding="utf-8")))
+            ):
                 if ref != own_product:
                     errors.append(
-                        f"Cross-product coupling: {build_file.relative_to(root)} references //products/{ref}"
+                        f"Cross-product coupling: {build_file.relative_to(root)} "
+                        f"references //products/{ref}"
                     )
+
+    if (root / "modules").exists():
+        errors.append(
+            "Integration root must not contain modules/; "
+            "move tools to wheelos_tool_kit or their owning module repo."
+        )
 
     for top in ("products", "configs"):
         base = root / top
@@ -120,9 +152,17 @@ def check_root(root: Path) -> tuple[list[str], list[str]]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
-    parser.add_argument("--strict", action="store_true", help="Exit 1 on L0->L1/L2 reverse deps.")
-    parser.add_argument("--require-repos", action="store_true", help="Exit 1 if any checked repo is missing.")
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2]
+    )
+    parser.add_argument(
+        "--strict", action="store_true", help="Exit 1 on L0->L1/L2 reverse deps."
+    )
+    parser.add_argument(
+        "--require-repos",
+        action="store_true",
+        help="Exit 1 if any checked repo is missing.",
+    )
     args = parser.parse_args()
 
     root_errors, root_warnings = check_root(args.root)
@@ -170,7 +210,9 @@ def main() -> int:
     print("=== Shared dependency version drift across L0 ===")
     for dep in sorted(versions):
         if len(versions[dep]) > 1:
-            detail = ", ".join(f"{v} ({'/'.join(rs)})" for v, rs in sorted(versions[dep].items()))
+            detail = ", ".join(
+                f"{v} ({'/'.join(rs)})" for v, rs in sorted(versions[dep].items())
+            )
             print(f"  [DRIFT] {dep}: {detail}")
 
     print("=== L0 governance gaps ===")

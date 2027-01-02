@@ -1,6 +1,23 @@
 name: L0 Product Gate
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "MODULE.bazel"
+      - ".bazelrc*"
+      - "wheelos.repos"
+      - "configs/**"
+      - "products/minimal_sim/**"
+      - "tools/**"
+      - "scripts/bzlmod.py"
+      - "scripts/ci/check_l0_boundaries.py"
+      - "scripts/preflight.py"
+      - "scripts/tests/test_preflight.py"
+      - "scripts/ci/tests/test_enter_container.py"
+      - "products/hello_module/**"
+      - "docker/**"
+      - ".github/workflows/l0-product-gate.yml"
   pull_request:
     paths:
       - "MODULE.bazel"
@@ -8,7 +25,15 @@ on:
       - "wheelos.repos"
       - "configs/**"
       - "products/minimal_sim/**"
+      - "tools/**"
+      - "scripts/bzlmod.py"
       - "scripts/ci/check_l0_boundaries.py"
+      - "scripts/preflight.py"
+      - "scripts/tests/test_preflight.py"
+      - "scripts/ci/tests/test_enter_container.py"
+      - "products/hello_module/**"
+      - "docker/**"
+      - ".github/workflows/l0-product-gate.yml"
   workflow_dispatch:
 
 jobs:
@@ -18,26 +43,55 @@ jobs:
       - uses: actions/checkout@v4
       - name: Import nested repos from wheelos.repos
         run: |
-          pip install vcstool
+          pip install --quiet vcstool
           mkdir -p pkgs
           vcs import pkgs < wheelos.repos
       - name: Check L0 boundaries and version drift
-        run: python3 scripts/ci/check_l0_boundaries.py --require-repos
+        run: |
+          python3 -m unittest discover -s scripts/ci/tests -p test_l0_boundaries.py -v
+          python3 scripts/ci/check_l0_boundaries.py --require-repos
 
   minimal-sim-gate:
     runs-on: ubuntu-22.04
+    env:
+      BAZEL_REMOTE_CACHE: ${{ vars.BAZEL_REMOTE_CACHE }}
     steps:
       - uses: actions/checkout@v4
       - name: Import nested repos from wheelos.repos
         run: |
-          pip install vcstool
+          pip install --quiet vcstool
           mkdir -p pkgs
           vcs import pkgs < wheelos.repos
-      - name: Run safety unit tests and minimal_sim contract test
+      - name: Restore Bazel disk cache (when no remote cache URL is set)
+        if: env.BAZEL_REMOTE_CACHE == ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bazel-disk-cache
+          key: bazel-disk-${{ runner.os }}-${{ hashFiles('.bazelversion', 'MODULE.bazel', '.bazelrc*') }}
+          restore-keys: |
+            bazel-disk-${{ runner.os }}-
+      - name: Test safety units, minimal_sim contract, and package tarball
         run: |
-          bazelisk test --config=dev --config=cpu --test_output=errors \
+          if [ -n "$BAZEL_REMOTE_CACHE" ]; then
+            CACHE_FLAGS=(--config=remote_cache_write "--remote_cache=${BAZEL_REMOTE_CACHE}")
+          else
+            CACHE_FLAGS=(--config=disk_cache)
+          fi
+          python3 scripts/bzlmod.py dev test --config=product_minimal_sim "${CACHE_FLAGS[@]}" \
+            --test_output=errors \
             //products/minimal_sim:minimal_sim_contract_test \
             @wheelos_safety//modules/guardian:guardian_arbiter_test \
             @wheelos_safety//modules/collision_guardian:risk_filter_test \
             @wheelos_safety//modules/collision_guardian:occupancy_detector_test \
             @wheelos_safety//modules/monitor/common:recurrent_runner_test
+          python3 scripts/bzlmod.py dev test --config=cpu --config=opt "${CACHE_FLAGS[@]}" \
+            --test_output=errors \
+            //products/hello_module:hello_module_contract_test
+          python3 -m unittest discover -s scripts/tests -p test_preflight.py -v
+          python3 -m unittest discover -s scripts/ci/tests -p test_enter_container.py -v
+          python3 scripts/bzlmod.py dev test --config=cpu --config=opt "${CACHE_FLAGS[@]}" \
+            --test_output=errors \
+            //products/hello_module:hello_module_contract_test
+          python3 -m unittest discover -s scripts/tests -p test_preflight.py -v
+          python3 scripts/bzlmod.py dev build --config=product_minimal_sim "${CACHE_FLAGS[@]}" \
+            //products/minimal_sim:minimal_sim_tar

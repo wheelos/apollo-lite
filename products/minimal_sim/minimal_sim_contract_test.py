@@ -48,7 +48,20 @@ class MinimalSimContractTest(unittest.TestCase):
         launch_path = self.root / "launch/minimal_sim/minimal_sim.launch"
         tree = ET.parse(launch_path)
         modules = tree.getroot().findall("module")
-        self.assertGreaterEqual(len(modules), 7)
+        self.assertEqual(len(modules), 7)
+        names = {mod.findtext("name") for mod in modules}
+        self.assertEqual(
+            names,
+            {
+                "static_transform",
+                "rtk_localization",
+                "collision_guardian",
+                "monitor",
+                "guardian",
+                "control",
+                "simulation",
+            },
+        )
 
         seen_processes = set()
         for mod in modules:
@@ -69,15 +82,45 @@ class MinimalSimContractTest(unittest.TestCase):
             for lib in re.findall(r'module_library\s*:\s*"([^"]+)"', text):
                 self.assertFalse(lib.startswith("/"), f"absolute lib: {lib}")
                 self.assertNotIn("/apollo/", lib, f"hardcoded /apollo lib: {lib}")
-                lib_path = (self.root / "lib" / lib) if "/" not in lib else (self.root / lib)
+                lib_path = (
+                    (self.root / "lib" / lib) if "/" not in lib else (self.root / lib)
+                )
                 self.assertTrue(lib_path.exists(), f"missing lib {lib} for {dag_rel}")
 
             for field in ("config_file_path", "flag_file_path"):
                 for val in re.findall(rf'{field}\s*:\s*"([^"]+)"', text):
                     self.assertFalse(val.startswith("/"), f"absolute {field}: {val}")
-                    self.assertNotIn("/apollo/", val, f"hardcoded /apollo {field}: {val}")
-                    self.assertNotIn("..", val.split("/"), f"traversal in {field}: {val}")
-                    self.assertTrue((self.root / val).is_file(), f"missing {val} for {dag_rel}")
+                    self.assertNotIn(
+                        "/apollo/", val, f"hardcoded /apollo {field}: {val}"
+                    )
+                    self.assertNotIn(
+                        "..", val.split("/"), f"traversal in {field}: {val}"
+                    )
+                    self.assertTrue(
+                        (self.root / val).is_file(), f"missing {val} for {dag_rel}"
+                    )
+
+    def test_optional_launch_smoke(self):
+        if os.environ.get("RUN_MINIMAL_SIM_SMOKE") != "1":
+            self.skipTest("set RUN_MINIMAL_SIM_SMOKE=1 to run Cyber launch smoke")
+
+        command = (
+            'source "$1/bin/setup.bash"; '
+            "cyber_launch start launch/minimal_sim/minimal_sim.launch >/dev/null 2>&1; "
+            "sleep 3; "
+            "cyber_diag --topology --json; "
+            "status=$?; "
+            "cyber_launch stop launch/minimal_sim/minimal_sim.launch >/dev/null 2>&1; "
+            "exit $status"
+        )
+        result = subprocess.run(
+            ["bash", "-c", command, "smoke", str(self.root)],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_closed_loop_safety_overrides_and_no_embedded_artifacts(self):
         sim_conf = (self.root / "conf/simulation/simulation.conf").read_text()
@@ -110,7 +153,10 @@ class MinimalSimContractTest(unittest.TestCase):
             if path.is_file():
                 self.assertFalse(
                     path.name.endswith(forbidden_suffixes),
-                    f"unexpected artifact bundled in runtime: {path.relative_to(self.root)}",
+                    (
+                        "unexpected artifact bundled in runtime: "
+                        f"{path.relative_to(self.root)}"
+                    ),
                 )
 
     def test_relocated_setup_bash(self):
@@ -122,11 +168,18 @@ class MinimalSimContractTest(unittest.TestCase):
                 [
                     "bash",
                     "-c",
-                    'source "$1/bin/setup.bash" && printf "%s\\n%s\\n" "$WHEELOS_RUNTIME_ROOT" "$LD_LIBRARY_PATH"',
+                    (
+                        'source "$1/bin/setup.bash" && '
+                        'printf "%s\\n%s\\n" '
+                        '"$WHEELOS_RUNTIME_ROOT" "$LD_LIBRARY_PATH"'
+                    ),
                     "test",
                     str(relocated),
                 ],
-                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LD_LIBRARY_PATH": ""},
+                env={
+                    "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                    "LD_LIBRARY_PATH": "",
+                },
                 capture_output=True,
                 text=True,
                 check=True,

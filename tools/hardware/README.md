@@ -1,6 +1,6 @@
 # Hardware-profile builds
 
-For the simpler customer-facing entrypoint, see [product builds](../products/README.md).
+For the peer-product build entrypoint, see [product builds](../products/README.md).
 The commands below expose advanced hardware selections and overlay packaging.
 
 Build a profile inside the managed development container as the mapped user:
@@ -56,8 +56,8 @@ LiDAR flags are independent: this example selects **both** Hesai and Livox.
 Disable the former explicitly to replace it. A profile name identifies the
 preset, while `manifest.json` records the effective overrides.
 
-Legacy shorthand commands now route to the external source targets; see
-[command migration](../products/README.md#legacy-command-migration).
+Legacy shorthand commands have been removed; use pure Bazel profiles and
+`scripts/bzlmod.py` as described in [product builds](../products/README.md).
 `--define=vehicle=devkit` still selects the legacy vehicle factory when the
 typed vehicle flag is `legacy`. Conflicting typed/legacy choices are rejected
 by the hardware root. A selected vehicle cannot use `canbus=none`.
@@ -118,7 +118,7 @@ select `@hardware.video//:video`.
 ## Validation and timing
 
 ```bash
-python3 -m unittest discover -s scripts/ci/tests -p test_hardware_build.py -v
+python3 -m unittest discover -s scripts/ci/tests -p test_apollo_lint.py -v
 python3 -m unittest discover -s scripts/ci/tests -p test_hardware_profile.py -v
 python3 scripts/ci/hardware_build_benchmark.py \
   --output-dir /apollo/data/log/hardware_build_validation/repeated \

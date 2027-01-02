@@ -6,8 +6,7 @@ fingerprint="$(
   {
     git diff --binary HEAD --
     git ls-files --others --exclude-standard -z -- \
-      tools/hardware tools/modules tools/products scripts/hardware_workspace_status.sh \
-      scripts/ci/apollo_product.py \
+      tools/hardware tools/products scripts/hardware_workspace_status.sh \
       scripts/ci/hardware_build_benchmark.py scripts/ci/tests |
       while IFS= read -r -d '' path; do
         sha256sum "${path}"

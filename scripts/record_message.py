@@ -191,10 +191,9 @@ class Recorder(object):
         task_id = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
         task_dir = os.path.join(disk, "data/roadlog", task_id)
         print("Recording roadlog to {}".format(task_dir))
-        log_dir = "/apollo/data/log"
-        if not Path(log_dir).exists():
-            os.makedirs(log_dir, exist_ok=True)
-        log_file = "/apollo/data/log/smart_recorder.out"
+        log_dir = os.environ.get("GLOG_log_dir", os.path.join(os.getcwd(), "log"))
+        os.makedirs(log_dir, exist_ok=True)
+        log_file = os.path.join(log_dir, "smart_recorder.out")
         recorder_exe, config_path = Recorder.find_recorder_executable()
         if recorder_exe is None:
             print(

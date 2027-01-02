@@ -16,37 +16,32 @@ For building or publishing WheelOS container images, use the separate
 - From the repository root, enter the managed development container:
 
   ```bash
-  bash docker/scripts/whl.sh enter
+  bash docker/enter_container.sh
   ```
 
-- `enter` defaults to `dev` and starts it if needed. Run build commands in the
-  container from `/apollo`, as the mapped non-root user.
+- Run build commands in the container from `/workspace`, as the mapped
+  non-root user.
 - Preserve the mapped user and shared cache. Never run Bazel as root or hide
   cache-permission problems with a temporary output root.
 
 ## Steps
 
-- Build all modules with the exact wrapper command:
+- Use `scripts/bzlmod.py` with explicit Bzlmod consumer modes (`dev`,
+  `registry`, `lock-update`, `release`):
 
   ```bash
-  ./apollo.sh build
+  python3 scripts/bzlmod.py dev build --config=product_minimal_sim \
+    //products/minimal_sim:minimal_sim
   ```
 
-- Reuse the Bazel repository cache and existing build outputs. Do not use
-  `apollo.sh clean` for ordinary incremental builds.
-- Use the wrapper for module builds:
-
-  ```bash
-  ./apollo.sh build <module>
-  ```
-
-- The wrapper selects the configured CPU/GPU mode. Use `./apollo.sh build_gpu
-  <module>` or `./apollo.sh build_opt_gpu <module>` only when that build mode is
-  specifically required.
-- Use `bazel build //<target>` only when a precise target is required.
-- Module tests use `./apollo.sh test <module>`.
-- `./apollo.sh check` runs the full build, unit-test, and lint path. Use the
-  separate commands when only one validation stage is needed.
+- Reuse the Bazel repository cache and existing build outputs. Append
+  `--config=disk_cache` or `--config=remote_cache --remote_cache=<URL>` when
+  configured. Do not clean outputs for ordinary incremental builds.
+- Target specific modules or hardware profiles with explicit Bazel labels and
+  `--config=` flags (for example `--config=cpu --config=hw_x86_devkit`).
+- Tests use `python3 scripts/bzlmod.py dev test ...` (for example
+  `//products/minimal_sim:minimal_sim_contract_test`).
+- Boundary checks use `python3 scripts/ci/check_l0_boundaries.py --require-repos`.
 
 ## Acceptance
 
@@ -70,6 +65,7 @@ For building or publishing WheelOS container images, use the separate
 
 ## Sources (SSOT)
 
-- `apollo.sh`
-- `docker/scripts/whl.sh`
-- `scripts/ci/apollo_build.sh`
+- `scripts/bzlmod.py`
+- `docker/enter_container.sh`
+- `tools/products/profiles.bazelrc`
+- `docs/build-release.md`

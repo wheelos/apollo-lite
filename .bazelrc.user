@@ -1,6 +1,10 @@
-# Optional workspace overrides. This file is tracked and shared by users of
-# the checkout; ./apollo.sh config only prints guidance.
-
-build --remote_cache=http://127.0.0.1:19090
-build --remote_accept_cached=true
-build --remote_upload_local_results=true
+# Optional workspace overrides (dev mode reads this file; isolated registry and
+# release modes ignore it). Keep machine-specific cache endpoints commented out
+# so fresh clones work without a local bazel-remote server.
+#
+# Local disk cache (zero infra):
+#   build --config=disk_cache
+# Local bazel-remote started via scripts/start_bazel_remote.sh:
+#   build --remote_cache=http://127.0.0.1:19090
+#   build --remote_accept_cached=true
+#   build --remote_upload_local_results=false

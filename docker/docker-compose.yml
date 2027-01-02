@@ -17,8 +17,8 @@ services:
     volumes:
       - "${WHEELOS_ROOT}:/workspace"
       - "${WHEELOS_HOME_DIR}:/home/builder"
-      - "${WHEELOS_CACHE_DIR}/repository:/workspace/.cache/bazel/repo_cache"
-      - "${WHEELOS_CACHE_DIR}/disk:/workspace/.cache/bazel/disk_cache"
+      - "${WHEELOS_CACHE_DIR}/repository:/home/builder/.cache/bazel/repo_cache"
+      - "${WHEELOS_CACHE_DIR}/disk:/home/builder/.cache/bazel/disk_cache"
     labels:
       io.wheelos.apollo.image: "${WHEELOS_IMAGE}"
       io.wheelos.apollo.cache: "${WHEELOS_CACHE_DIR}"

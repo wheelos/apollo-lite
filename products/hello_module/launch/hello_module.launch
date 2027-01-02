@@ -1,0 +1,7 @@
+<cyber>
+  <module>
+    <name>hello_module</name>
+    <dag_conf>dag/hello_module/hello_module.dag</dag_conf>
+    <process_name>hello_module</process_name>
+  </module>
+</cyber>

@@ -51,7 +51,7 @@ ARG BAZEL_VERSION
 ARG BAZEL_DOWNLOAD_BASE
 ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      build-essential cmake ninja-build patchelf pkg-config zip \
+      build-essential cmake ninja-build patchelf pkg-config python3-dev zip \
       libpcap-dev libssl-dev zlib1g-dev && \
     rm -rf /var/lib/apt/lists/*
 RUN case "${TARGETARCH}" in arm64) arch=arm64 ;; *) arch=x86_64 ;; esac && \

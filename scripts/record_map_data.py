@@ -158,22 +158,23 @@ class Recorder(object):
         task_dir = os.path.join(disk, 'data/bag', task_id)
         print('Recording bag to {}'.format(task_dir))
 
-        log_file = '/apollo/data/log/apollo_record.out'
+        log_dir = os.environ.get('GLOG_log_dir', os.path.join(task_dir, 'log'))
+        os.makedirs(log_dir, exist_ok=True)
+        log_file = os.path.join(log_dir, 'apollo_record.out')
         topics_str = ' -c '.join(topics)
 
-        os.makedirs(task_dir)
+        os.makedirs(task_dir, exist_ok=True)
         cmd = '''
             cd "{}"
-            source /apollo/scripts/apollo_base.sh
-            source /apollo/scripts/runtime_env.sh
+            [[ -n "${{WHEELOS_RUNTIME_ROOT:-}}" && -f "${{WHEELOS_RUNTIME_ROOT}}/bin/setup.bash" ]] && source "${{WHEELOS_RUNTIME_ROOT}}/bin/setup.bash"
             nohup cyber_recorder record -c {} >{} 2>&1 &
         '''.format(task_dir, topics_str, log_file)
         if self.args.foreground:
             os.chdir(task_dir)
             os.execv('/bin/bash', [
                 'bash', '-lc',
-                'source /apollo/scripts/apollo_base.sh && '
-                'source /apollo/scripts/runtime_env.sh && '
+                '[[ -n "${WHEELOS_RUNTIME_ROOT:-}" && -f "${WHEELOS_RUNTIME_ROOT}/bin/setup.bash" ]] && '
+                'source "${WHEELOS_RUNTIME_ROOT}/bin/setup.bash"; '
                 'exec cyber_recorder record -c {} >{} 2>&1'.format(
                     topics_str, log_file)])
         shell_cmd(cmd)

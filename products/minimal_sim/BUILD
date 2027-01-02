@@ -4,6 +4,10 @@ load("@rules_python//python:defs.bzl", "py_test")
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files([
+    "conf/global_flagfile.txt",
+])
+
 PRODUCT_FILES = {
     "conf/global_flagfile.txt": "conf/global_flagfile.txt",
     "conf/monitor.conf": "conf/monitor/monitor.conf",

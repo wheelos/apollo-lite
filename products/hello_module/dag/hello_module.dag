@@ -1,0 +1,10 @@
+module_config {
+  module_library: "libhello_module_component.so"
+  timer_components {
+    class_name: "HelloModule"
+    config {
+      name: "hello_module"
+      interval: 100
+    }
+  }
+}

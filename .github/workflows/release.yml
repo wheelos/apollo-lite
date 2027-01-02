@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      target_profile:
+        description: "Target build profile"
+        type: choice
+        options:
+          - linux_amd64
+          - orin_native
+        default: linux_amd64
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ${{ (inputs.target_profile == 'orin_native') && fromJSON('["self-hosted","linux","ARM64","orin"]') || 'ubuntu-22.04' }}
+    env:
+      BAZEL_REMOTE_CACHE: ${{ vars.BAZEL_REMOTE_CACHE }}
+      BUILD_MODE: release
+      TARGET_PROFILE: ${{ inputs.target_profile || 'linux_amd64' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore Bazel disk cache (when no remote cache URL is set)
+        if: env.BAZEL_REMOTE_CACHE == '' && env.TARGET_PROFILE != 'orin_native'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bazel-disk-cache
+          key: bazel-disk-${{ runner.os }}-${{ env.TARGET_PROFILE }}-${{ hashFiles('.bazelversion', 'MODULE.bazel', 'MODULE.bazel.lock', '.bazelrc*') }}
+          restore-keys: |
+            bazel-disk-${{ runner.os }}-${{ env.TARGET_PROFILE }}-
+
+      - name: Verify lockfile for release mode
+        if: env.BUILD_MODE == 'release'
+        run: |
+          if [ ! -f MODULE.bazel.lock ]; then
+            echo "ERROR: MODULE.bazel.lock is missing. Run 'python3 scripts/bzlmod.py lock-update ...' and commit it before releasing." >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("MODULE.bazel.lock", "r", encoding="utf-8") as stream:
+              lock = json.load(stream)
+          version = lock.get("lockFileVersion")
+          if not isinstance(version, int) or version < 28:
+              print(
+                  f"ERROR: unsupported MODULE.bazel.lock version {version}; "
+                  "regenerate it with Bazel 8.8.1 and commit it.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
+
+      - name: Build minimal_sim tarball and provenance snapshot
+        run: |
+          if [ -n "$BAZEL_REMOTE_CACHE" ]; then
+            CACHE_FLAGS=(--config=remote_cache_write "--remote_cache=${BAZEL_REMOTE_CACHE}")
+          else
+            CACHE_FLAGS=(--config=disk_cache)
+          fi
+          if [ "$TARGET_PROFILE" = "orin_native" ]; then
+            PLATFORM_FLAGS=(--config=linux_arm64 --config=opt)
+          else
+            PLATFORM_FLAGS=(--config="${TARGET_PROFILE}")
+          fi
+          python3 scripts/bzlmod.py "${BUILD_MODE}" build \
+            --config=product_minimal_sim "${PLATFORM_FLAGS[@]}" "${CACHE_FLAGS[@]}" \
+            //products/minimal_sim:minimal_sim_tar
+          python3 scripts/bzlmod.py "${BUILD_MODE}" test \
+            --config=product_minimal_sim "${PLATFORM_FLAGS[@]}" "${CACHE_FLAGS[@]}" \
+            //products/minimal_sim:minimal_sim_contract_test
+          mkdir -p dist
+          REF_NAME="${GITHUB_REF_NAME//\//-}"
+          OUT_NAME="minimal_sim-${REF_NAME}-${TARGET_PROFILE}.tar.gz"
+          cp bazel-bin/products/minimal_sim/minimal_sim.tar.gz "dist/${OUT_NAME}"
+          (cd dist && sha256sum "${OUT_NAME}" > "${OUT_NAME}.sha256")
+          rm -rf dist/runtime-check
+          mkdir -p dist/runtime-check
+          tar -xzf "dist/${OUT_NAME}" -C dist/runtime-check
+          python3 scripts/preflight.py --runtime dist/runtime-check
+          python3 scripts/bzlmod.py snapshot > dist/snapshot.json
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: minimal_sim-${{ env.TARGET_PROFILE }}
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

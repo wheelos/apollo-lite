@@ -14,22 +14,20 @@ Use this when checking source formatting or lint before submitting changes.
 - From the repository root, enter the managed development container:
 
   ```bash
-  bash docker/scripts/whl.sh enter
+  bash docker/enter_container.sh
   ```
 
-- `enter` defaults to `dev` and starts it if needed. Run lint from `/apollo`
-  as the mapped non-root user.
+- Run lint from `/workspace` as the mapped non-root user.
 
 ## Steps
 
 - Run all repository lint and formatting checks with:
 
   ```bash
-  ./apollo.sh lint --all
+  bash scripts/ci/apollo_lint.sh --all
   ```
 
-  `./apollo.sh lint` without a check selector is invalid; the underlying script
-  requires `--all` or one or more specific checks.
+  `scripts/ci/apollo_lint.sh` requires `--all` or one or more specific checks.
 - To narrow checks, pass supported selectors such as `--py`, `--sh`,
   `--cpp-format`, `--cpp-lint`, or `--bazel`. Use `--diff <base>` for CI-style
   checks against committed changes since a known base; this mode compares the
@@ -66,10 +64,8 @@ Use this when checking source formatting or lint before submitting changes.
   and permission where scope expands.
 - Do not run Apollo lint or Bazel outside the managed container.
 - Do not run Bazel as root or bypass the shared repository and disk caches.
-- Do not use `apollo.sh clean` to address lint failures.
 
 ## Sources (SSOT)
 
-- `apollo.sh`
 - `scripts/ci/apollo_lint.sh`
-- `docker/scripts/whl.sh`
+- `docker/enter_container.sh`

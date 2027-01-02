@@ -12,9 +12,6 @@ def format(target):
         "Mode: " + str(options.get("//command_line_option:compilation_mode")),
         "Compute: " + ("GPU" if "-DUSE_GPU=1" in copts else "CPU") + " (C++ compile configuration)",
     ]
-    modules = options.get("//tools/modules:include")
-    if modules:
-        lines.append("Modules: " + ", ".join(modules))
     lines.append("Outputs:")
     lines.extend(["  " + f.path for f in target.files.to_list()])
     return "\n".join(lines)

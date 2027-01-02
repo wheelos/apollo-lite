@@ -1,13 +1,10 @@
-# Example build inventories, not hardware-qualified deployment configurations.
-build:product_devkit-x86 --config=hw_x86_devkit
-build:product_devkit-x86 --config=algo_rtk_open_space
-build:product_devkit-x86 --config=cpu
-build:product_devkit-x86 --config=opt
+# Product and platform build profiles.
+# Profiles only select configuration flags; they never start hardware or processes.
 
-build:product_devkit-x86-ndt --config=hw_x86_devkit
-build:product_devkit-x86-ndt --config=algo_ndt_planning
-build:product_devkit-x86-ndt --config=cpu
-build:product_devkit-x86-ndt --config=opt
+# Minimal closed-loop simulation baseline (OS + control/localization/safety/sim)
+build:product_minimal_sim --config=cpu
+build:product_minimal_sim --config=opt
 
-# Add the optional Roadlog executable without changing product startup.
-build:low_speed_roadlog --//products/low_speed:roadlog=true
+# Target platforms
+build:linux_amd64 --platforms=//tools/platforms:linux_amd64
+build:linux_arm64 --platforms=//tools/platforms:linux_arm64

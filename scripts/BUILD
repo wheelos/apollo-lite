@@ -9,7 +9,6 @@ pkg_files(
     name = "package_scripts_data",
     srcs = [
         ":apollo_base",
-        ":bootstrap",
         ":recorder",
         ":tools",
     ],
@@ -39,18 +38,8 @@ pkg_install(
 filegroup(
     name = "tools",
     srcs = [
-        "record_message.py",
         "record_map_data.py",
-        "record_play_pnc.sh",
-    ],
-)
-
-filegroup(
-    name = "bootstrap",
-    srcs = [
-        "bootstrap.sh",
-        "cyber_launch.sh",
-        "runtime_env.sh",
+        "record_message.py",
     ],
 )
 
@@ -65,7 +54,6 @@ filegroup(
     name = "apollo_base",
     srcs = [
         "apollo.bashrc",
-        "apollo_base.sh",
         "common.bashrc",
     ],
 )

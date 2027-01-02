@@ -47,8 +47,7 @@ pkg_files(
         allow_empty = True,
     ) + [
         "//tools/hardware:exported_source_files",
-        "//tools/modules:exported_source_files",
-        "//tools/platform:exported_source_files",
+        "//tools/platforms:exported_source_files",
         "//tools/products:exported_source_files",
         "//tools/transform:exported_source_files",
     ],

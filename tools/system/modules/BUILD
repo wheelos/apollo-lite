@@ -9,8 +9,8 @@ runtime_module(
         "//tools/system:vehicle_config": "conf/vehicle/canbus_conf.pb.txt",
         "//tools/system:vehicle_parameters": "conf/vehicle/vehicle_param.pb.txt",
         "//tools/system:vehicle_flags": "conf/vehicle/vehicle.conf",
-        "//products/low_speed/launch:vehicle.dag": "dag/vehicle/vehicle.dag",
-        "//products/low_speed/launch:vehicle.launch": "launch/vehicle/vehicle.launch",
+        "//tools/system/launch:vehicle.dag": "dag/vehicle/vehicle.dag",
+        "//tools/system/launch:vehicle.launch": "launch/vehicle/vehicle.launch",
     },
 )
 
@@ -28,19 +28,19 @@ runtime_module(
     files = select({
         "//tools/system:camera": {
             "//tools/system:camera_config": "conf/sensors/camera.pb.txt",
-            "//products/low_speed/launch:camera.dag": "dag/sensors/camera.dag",
-            "//products/low_speed/launch:camera.launch": "launch/sensors/camera.launch",
+            "//tools/system/launch:camera.dag": "dag/sensors/camera.dag",
+            "//tools/system/launch:camera.launch": "launch/sensors/camera.launch",
         },
         "//tools/system:lidar": {
             "//tools/system:lidar_config": "conf/sensors/lidar.pb.txt",
-            "//products/low_speed/launch:lidar.dag": "dag/sensors/lidar.dag",
-            "//products/low_speed/launch:lidar.launch": "launch/sensors/lidar.launch",
+            "//tools/system/launch:lidar.dag": "dag/sensors/lidar.dag",
+            "//tools/system/launch:lidar.launch": "launch/sensors/lidar.launch",
         },
         "//tools/system:combined": {
             "//tools/system:camera_config": "conf/sensors/camera.pb.txt",
             "//tools/system:lidar_config": "conf/sensors/lidar.pb.txt",
-            "//products/low_speed/launch:camera.dag": "dag/sensors/camera.dag",
-            "//products/low_speed/launch:lidar.dag": "dag/sensors/lidar.dag",
+            "//tools/system/launch:camera.dag": "dag/sensors/camera.dag",
+            "//tools/system/launch:lidar.dag": "dag/sensors/lidar.dag",
         },
         "//conditions:default": {},
     }),

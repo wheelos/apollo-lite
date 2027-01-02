@@ -22,5 +22,12 @@ if ! "${identity[@]}" test -w /home/builder; then
   echo "Container HOME is not writable by ${uid}:${gid}." >&2
   exit 1
 fi
+
+# Bazel cache mounts live under /home/builder. Docker may create missing
+# target parents as root; pre-create and assign them to the invoking UID/GID.
+mkdir -p /home/builder/.cache/bazel/repo_cache \
+  /home/builder/.cache/bazel/disk_cache
+chown -R "${uid}:${gid}" /home/builder/.cache
+
 touch /tmp/wheelos-container-initialized
 exec "${identity[@]}" "$@"

@@ -45,7 +45,8 @@ class RuntimeAssemblyTest(unittest.TestCase):
                     [
                         "bash",
                         "-c",
-                        'source "$1/bin/setup.bash"; printf "%s" "$WHEELOS_RUNTIME_ROOT"',
+                        'source "$1/bin/setup.bash"; '
+                        'printf "%s" "$WHEELOS_RUNTIME_ROOT"',
                         "bash",
                         str(root),
                     ],
@@ -76,13 +77,15 @@ class RuntimeAssemblyTest(unittest.TestCase):
 
     def test_explicit_vehicle_inputs_allow_analysis(self):
         # These labels are analysis fixtures, not a valid vehicle configuration.
-        config = "//products/low_speed/conf"
         result = build(
             "--nobuild",
             "--//tools/system:vehicle=true",
-            f"--//tools/system:vehicle_config={config}:global_flagfile",
-            f"--//tools/system:vehicle_parameters={config}:vehicle_config_data",
-            f"--//tools/system:vehicle_flags={config}:global_flagfile",
+            "--//tools/system:vehicle_config="
+            "//products/minimal_sim:conf/global_flagfile.txt",
+            "--//tools/system:vehicle_parameters="
+            "//configs/platforms/default:vehicle_param",
+            "--//tools/system:vehicle_flags="
+            "//products/minimal_sim:conf/global_flagfile.txt",
             "//tools/system:runtime",
         )
         self.assertEqual(result.returncode, 0, result.stderr[-10000:])

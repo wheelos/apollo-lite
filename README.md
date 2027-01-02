@@ -4,7 +4,7 @@
   <a href="#"><img src="docs/images/wheelos.jpg" width="100%" alt="WheelOS"/></a>
 </h1>
 
-**Apollo-Lite low-speed autonomous-driving integration**
+**WheelOS / Apollo-Lite general autonomous-driving product**
 
 [English](README.md) | [中文](README.zh-cn.md)
 
@@ -15,113 +15,83 @@
 
 ## What this repository provides
 
-Apollo-Lite is a product-integration root for a low-speed autonomous-driving
-system. It combines independently versioned hardware, perception, localization,
-planning, control, runtime and tool repositories through Bzlmod.
+Apollo-Lite is a **general autonomous-driving product repository** built on
+WheelOS (`wheelos_core`, `hardware.*`, and the toolchain), and provides general
+low-speed/open-space algorithms and scenarios. `agro` is a peer product
+repository with agricultural scenarios. Both use the same
+`runtime_module` → `runtime_product` → `bin/setup.bash` contract and consume
+WheelOS Bzlmod modules, while owning their own product composition.
 
-The repository owns:
+## Three-Layer Reference Design
 
-- low-speed product configuration and launch topology;
-- hardware, module and runtime-product selection;
-- the managed Ubuntu development environment;
-- runtime-product assembly, shared runtime setup and cross-module tests;
-- contributor and agent workflows.
+| Layer | Responsibility |
+| --- | --- |
+| **Scenario / Peer Product Entry** | Industrial, agriculture, mobile robotics, and other validated product scenarios |
+| **WheelOS Autonomy SDK** | Replaceable perception, localization, planning, and control components |
+| **WheelOS Core** | Runtime, zero-copy, hardware abstraction, build/deploy, time/data, diagnostics |
 
-It does not own the implementation of every algorithm module. Those modules
-remain in their source repositories listed in [`wheelos.repos`](wheelos.repos).
+## Quick start
+
+Enter the managed development container and build/run `minimal_sim`:
+
+```bash
+bash docker/enter_container.sh
+python3 scripts/bzlmod.py dev test --config=product_minimal_sim \
+  //products/minimal_sim:minimal_sim_contract_test
+python3 scripts/bzlmod.py dev build --config=product_minimal_sim \
+  //products/minimal_sim:minimal_sim //products/minimal_sim:minimal_sim_tar
+
+source bazel-bin/products/minimal_sim/minimal_sim/bin/setup.bash
+cyber_launch start launch/minimal_sim/minimal_sim.launch
+```
+
+Check architecture boundaries and dependency drift:
+
+```bash
+python3 scripts/ci/check_l0_boundaries.py --require-repos
+```
 
 ## Choose your path
 
 | Goal | Start here |
 | --- | --- |
-| Prepare the host and enter the development container | [Host setup](docs/setup.md) |
-| Preview or build a product inventory | `bash apollo.sh profiles` and `bash apollo.sh build --product=<name>` |
-| Inspect the low-speed product definition | [products/low_speed](products/low_speed/BUILD) |
-| Build a runtime product | [Product builds and runtime assembly](tools/products/README.md) |
-| Select hardware or sensor backends | [Hardware builds](tools/hardware/README.md) |
-| Select algorithm modules | [Selected modules](tools/modules/README.md) |
-| Assemble one shared Cyber system | [System assembly](tools/system/README.md) |
-| Use operational and debugging tools | [Tool documentation](modules/tools/README.md) |
+| Build and run | [Build and run](docs/build-release.md#1-build-and-run) |
+| Release, install binaries, and test | [Release, binary installation, and testing](docs/build-release.md#2-release-binary-installation-and-testing) |
+| Add modules, configs, maps, and models | [Secondary development](docs/build-release.md#3-secondary-development) |
+| Build, run, and use Cyber tools | [Cyber tools](docs/build-release.md#4-cyber-tools-build-run-and-usage) |
+| Prepare the host and manage containers | [Host setup](docs/setup.md) |
+| Runtime layout and product contract | [Core runtime contract](pkgs/core/runtime/README.md) |
+| Product, hardware, and system assemblies | [Products](tools/products/README.md), [Hardware](tools/hardware/README.md), [System](tools/system/README.md), [Transform](tools/transform/README.md) |
+| Operational, debug, and calibration tools | [Tool Kit](pkgs/tool_kit/README.md) |
 | Contribute code or investigate failures | [Agent Guide](AGENTS.md) |
 | Browse all documentation | [Documentation map](docs/README.md) |
-
-## Quick start
-
-Prerequisites:
-
-- Ubuntu 22.04 host with Docker, or a compatible environment prepared by
-  [`setup_host.sh`](docker/setup_host/setup_host.sh);
-- at least 8 CPU cores and 8 GB RAM recommended;
-- an NVIDIA Turing or newer GPU for the GPU workflow;
-- a local checkout of the repositories declared in [`wheelos.repos`](wheelos.repos)
-  when using local source overrides.
-
-Enter the container, build the minimal simulation product, and launch it:
-
-```bash
-bash docker/enter_container.sh
-bazelisk build --config=dev --config=cpu //products/minimal_sim:minimal_sim
-source bazel-bin/products/minimal_sim/minimal_sim/bin/setup.bash
-cyber_launch start launch/minimal_sim/minimal_sim.launch
-```
-
-For the hardware-backed low-speed inventory, preview before compiling:
-
-```bash
-bash apollo.sh profiles
-bash apollo.sh build --product=devkit-x86 --show
-```
-
-`devkit-x86` is a build inventory; `//products/low_speed:devkit_x86` is the
-runtime-product label. The low-speed runtime is currently blocked by
-unmigrated algorithms including Planning; it is not a validated deployment.
-See [runtime assembly](tools/products/README.md) for the contract and for how
-to build a migrated product and source its `bin/setup.bash`.
-
-Do not start vehicle or sensor programs until the target hardware, calibration,
-domain, topic and safety configuration have been reviewed.
 
 ## Repository map
 
 | Path | Responsibility |
 | --- | --- |
-| [`products/low_speed/`](products/low_speed/) | Low-speed product defaults, vehicle template and launch topology |
-| [`tools/products/profiles.bazelrc`](tools/products/profiles.bazelrc) | Customer-facing build inventory definitions |
-| [`tools/hardware/`](tools/hardware/README.md) | Hardware profile selection, runtime assembly and packaging |
-| [`tools/modules/`](tools/modules/README.md) | Algorithm-module selection across external repositories |
-| [`tools/system/`](tools/system/README.md) | One shared Core/tool/configuration system with explicit modules |
-| [`tools/transform/`](tools/transform/README.md) | Transform runtime assembly and service example |
-| [`docker/`](docker/) | Host setup, container definitions and container lifecycle |
-| [`scripts/`](scripts/) | Build, runtime, CI and agent tooling |
-| [`modules/tools/`](modules/tools/README.md) | Transitional operational and debugging tools |
-| [`.agents/`](.agents/README.md) | Task procedures and workflow specifications |
-| [`docs/`](docs/README.md) | Repository documentation map and setup guides |
+| [`MODULE.bazel`](MODULE.bazel), [`wheelos.repos`](wheelos.repos) | Foundation Bzlmod dependencies and dev source checkouts |
+| [`configs/platforms/`](configs/platforms/) | Reusable platform/vehicle parameter templates |
+| [`products/minimal_sim/`](products/minimal_sim/) | Minimal closed-loop baseline product and contract test |
+| [`products/hello_module/`](products/hello_module/README.md) | Minimal runnable template for custom Cyber modules |
+| [`scripts/preflight.py`](scripts/preflight.py) | Automated pre-launch layout, safety-default, and checksum gate |
+| [`tools/platforms/`](tools/platforms/BUILD) | Target platform definitions (`linux_amd64`, `linux_arm64`) |
+| [`tools/products/`](tools/products/profiles.bazelrc) | Build profiles (`--config=product_minimal_sim`, platform flags) |
+| [`tools/hardware/`](tools/hardware/README.md) | Hardware profile selection and runtime assembly |
+| [`tools/system/`](tools/system/README.md) | Shared Core runtime assembly, system launch fixtures, and tests |
+| [`tools/transform/`](tools/transform/README.md) | Transform runtime assembly example |
+| [`docker/`](docker/) | Host setup, container definitions, and lifecycle |
+| [`scripts/bzlmod.py`](scripts/bzlmod.py) | Isolated `dev`/`registry`/`lock-update`/`release`/`snapshot` entrypoint |
+| [`scripts/ci/check_l0_boundaries.py`](scripts/ci/check_l0_boundaries.py) | Architecture boundary, override parity, and drift gate |
+| [`docs/build-release.md`](docs/build-release.md) | Canonical English guide: build, run, release, secondary dev, and Cyber tools |
+| [`docs/`](docs/README.md) | Setup guides and documentation map |
 
 ## Scope and safety
 
-All `devkit-*` products are example integration inventories unless explicitly
-qualified for a deployment. They are not vehicle safety certification.
-
-- Installation never starts components.
-- Hardware and sensor startup requires reviewed DAGs, configuration and
-  calibration.
-- Release delivery must use immutable source versions and the formal Bzlmod
-  registry path.
-- Road, HIL, and control-actuation runs require explicit approval and the
-  applicable safety procedure.
-
-## Documentation and contribution
-
-- [Documentation map](docs/README.md)
-- [Host setup and container lifecycle](docs/setup.md)
-- [Product builds and runtime assembly](tools/products/README.md)
-- Product inventory commands: `bash apollo.sh profiles` and `bash apollo.sh build --product=<name>`.
-- [Hardware profiles](tools/hardware/README.md)
-- [Agent Guide](AGENTS.md)
-- [Skills](.agents/skills/README.md)
-- [Workflows](.agents/workflows/README.md)
-- [Agent tooling](scripts/agents/README.md)
-- [Issues and support](https://github.com/wheelos/apollo-lite/issues)
+- Installation and `source bin/setup.bash` never start components.
+- Hardware and sensor startup requires reviewed DAGs, configuration, and calibration.
+- Release delivery requires immutable source versions, synced `MODULE.bazel.lock`, and the formal Bzlmod registry path.
+- Road, HIL, and control-actuation runs require explicit approval and the applicable safety procedure.
 
 ## License
 
